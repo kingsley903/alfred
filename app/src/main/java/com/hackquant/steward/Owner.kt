@@ -113,6 +113,7 @@ object Owner {
      */
     fun answer(ctx: Context, activityId: Long, ownerAnswer: String): String {
         Store.init(ctx)
+        Llm.init(ctx)
         val c = Store.config.value
         val a = Store.activity.value.firstOrNull { it.id == activityId } ?: return "That conversation is gone"
         val msg = a.msg
@@ -320,6 +321,7 @@ object Owner {
     /** Plain-language commands from the owner. Blocking: call from a background thread. */
     fun command(ctx: Context, input: String): String {
         Store.init(ctx)
+        Llm.init(ctx)
         val text = input.trim()
         val c = Store.config.value
         Regex("""(?i)^(tell|message|text|reply to|ask)\s+(.+)$""").find(text)?.let { m ->

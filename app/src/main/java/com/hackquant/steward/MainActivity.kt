@@ -102,6 +102,7 @@ class MainActivity : ComponentActivity() {
 private fun App(perms: Perms) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var settingsReset by rememberSaveable { mutableIntStateOf(0) }
+    var openAiKey by rememberSaveable { mutableIntStateOf(0) }
     val acts by Store.activity.collectAsState()
     val pending = acts.sumOf { a -> a.entries.count { it.status == Status.PENDING } }
 
@@ -117,10 +118,10 @@ private fun App(perms: Perms) {
     }) { pad ->
         Box(Modifier.padding(pad)) {
             when (tab) {
-                0 -> HomeScreen(perms) { tab = 3 }
+                0 -> HomeScreen(perms) { tab = 3; openAiKey++ }
                 1 -> PeopleScreen()
                 2 -> RulesScreen()
-                else -> SettingsScreen(perms, settingsReset)
+                else -> SettingsScreen(perms, settingsReset, openAiKey)
             }
         }
     }

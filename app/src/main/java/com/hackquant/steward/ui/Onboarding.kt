@@ -43,7 +43,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.hackquant.steward.Llm
 import com.hackquant.steward.Preset
 import com.hackquant.steward.Store
 
@@ -51,8 +53,12 @@ private val STYLES = listOf("Short", "Casual", "Friendly", "Formal", "Hinglish",
 
 @Composable
 fun Onboarding(perms: Perms) {
+    val ctx = LocalContext.current
     var step by rememberSaveable { mutableIntStateOf(0) }
-    val last = 5
+    val last = 6
+    val llmStatus by Llm.status.collectAsState()
+    val aiReady = llmStatus.isNotBlank() && Llm.ready(ctx)
+    var draftAi by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     BackHandler(step > 0) { step-- }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
@@ -75,11 +81,25 @@ fun Onboarding(perms: Perms) {
                     "Optional. Lets Alfred know when you're home or at work, and remind you when you arrive somewhere. Your location stays on this phone and is never shared with anyone.",
                     perms.location)
                 4 -> AboutYou()
+                5 -> CloudAiStep { url, key, model -> draftAi = Triple(url, key, model) }
                 else -> PresetStep()
             }
         }
         // Bottom actions
         val next: () -> Unit = { step++ }
+        val saveAiAndNext: () -> Unit = {
+            draftAi?.let { (url, key, model) ->
+                if (url.isNotBlank() && model.isNotBlank() &&
+                    (key.isNotBlank() || url.trim().startsWith("http://", ignoreCase = true))) {
+                    Llm.saveConfig(ctx, url, key, model)
+                }
+            }
+            next()
+        }
+        val draftReady = draftAi?.let { (url, key, model) ->
+            url.isNotBlank() && model.isNotBlank() &&
+                (key.isNotBlank() || url.trim().startsWith("http://", ignoreCase = true))
+        } == true
         val (label, primary, secondary) = when (step) {
             0 -> Triple<String, () -> Unit, Pair<String, () -> Unit>?>("Get started", next, null)
             1 -> if (perms.notificationAccess) Triple("Continue", next, null)
@@ -89,6 +109,7 @@ fun Onboarding(perms: Perms) {
             3 -> if (perms.location) Triple("Continue", next, null)
                  else Triple("Allow location", perms.requestLocation, "Not now" to next)
             4 -> Triple("Continue", next, null)
+            5 -> Triple("Continue", saveAiAndNext, if (aiReady || draftReady) null else "Skip for now" to next)
             else -> Triple<String, () -> Unit, Pair<String, () -> Unit>?>("Start Alfred", { Store.update { it.copy(onboarded = true) } }, null)
         }
         // Advance automatically once a permission is granted.
@@ -118,7 +139,7 @@ private fun Hero(icon: ImageVector, title: String, body: String) {
 private fun Welcome() {
     Hero(Icons.Filled.Face, "Meet Alfred", "Your discreet butler for messages. Plans, reminders and quick replies, handled quietly while you get on with your day.")
     Spacer(Modifier.height(32.dp))
-    Promise(Icons.Filled.Lock, "Private by design", "The AI runs on this phone. Your messages are never uploaded.")
+    Promise(Icons.Filled.Lock, "Your own AI key", "Connect OpenRouter, OpenAI, Google AI Studio, or any compatible endpoint using your own API key.")
     Promise(Icons.Filled.Settings, "You're in control", "Decide what it can do, and for whom.")
     Promise(Icons.Filled.CheckCircle, "Nothing without your say", "Start careful. Give it more freedom when you trust it.")
 }
@@ -156,6 +177,15 @@ private fun AboutYou() {
     MultiChips(STYLES, picked) { s ->
         picked = if (s in picked) picked - s else picked + s
         Store.update { it.copy(style = picked.joinToString(", ").ifBlank { "Short, friendly, casual messages." }) }
+    }
+}
+
+@Composable
+private fun CloudAiStep(onDraftChange: (String, String, String) -> Unit) {
+    Hero(Icons.Filled.Lock, "Connect your AI", "Pick a provider or enter any OpenAI-compatible endpoint, your API key, and a model. You can change this anytime in Settings.")
+    Spacer(Modifier.height(20.dp))
+    Panel {
+        CloudModelEditor(onDraftChange = onDraftChange)
     }
 }
 

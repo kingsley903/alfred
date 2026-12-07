@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -22,10 +25,12 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -35,11 +40,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.hackquant.steward.Autonomy
 import com.hackquant.steward.Llm
@@ -47,6 +56,9 @@ import com.hackquant.steward.Locator
 import com.hackquant.steward.Place
 import com.hackquant.steward.Skill
 import com.hackquant.steward.Store
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.concurrent.thread
 
 /** Permission state and requests, provided by the activity. */
@@ -64,10 +76,11 @@ class Perms(
 private enum class Page { PROFILE, SKILLS, MEMORY, PLACES, APPS, PRIVACY }
 
 @Composable
-fun SettingsScreen(p: Perms, resetKey: Int = 0) {
+fun SettingsScreen(p: Perms, resetKey: Int = 0, openAiKey: Int = 0) {
     var page by rememberSaveable { mutableStateOf<Page?>(null) }
     // Tapping the Settings tab again returns to the menu.
     androidx.compose.runtime.LaunchedEffect(resetKey) { page = null }
+    androidx.compose.runtime.LaunchedEffect(openAiKey) { if (openAiKey > 0) page = Page.PRIVACY }
     BackHandler(page != null) { page = null }
     val back = { page = null }
     when (page) {
@@ -84,6 +97,7 @@ fun SettingsScreen(p: Perms, resetKey: Int = 0) {
 @Composable
 private fun SettingsHome(p: Perms, open: (Page) -> Unit) {
     val c by Store.config.collectAsState()
+    val modelStatus by Llm.status.collectAsState()
     val autoCount = Skill.entries.count { c.autonomy(it) == Autonomy.AUTO }
     val offCount = Skill.entries.count { c.autonomy(it) == Autonomy.OFF }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -108,7 +122,7 @@ private fun SettingsHome(p: Perms, open: (Page) -> Unit) {
                 ListRow("Apps it watches", c.apps.filter { it.enabled }.joinToString { it.label }.ifBlank { "None" },
                     leading = { IconBadge(Icons.Filled.Notifications) }, onClick = { open(Page.APPS) })
                 Divider()
-                ListRow("Privacy & engine", if (Llm.ready()) "On-device · ${Llm.modelName}" else "Model not ready",
+                ListRow("AI & privacy", modelStatus,
                     leading = { IconBadge(Icons.Filled.Lock) }, onClick = { open(Page.PRIVACY) })
             }
         }
@@ -303,32 +317,151 @@ private fun AppsPage(back: () -> Unit) {
 }
 
 @Composable
-private fun PrivacyPage(p: Perms, back: () -> Unit) {
+fun CloudModelEditor(
+    onSaved: () -> Unit = {},
+    onDraftChange: ((baseUrl: String, apiKey: String, model: String) -> Unit)? = null,
+) {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val initial = remember { Llm.config(ctx) }
+    var baseUrl by remember { mutableStateOf(initial?.baseUrl ?: Llm.Provider.OPENROUTER.baseUrl) }
+    var apiKey by remember { mutableStateOf(initial?.apiKey ?: "") }
+    var modelName by remember { mutableStateOf(initial?.model ?: Llm.Provider.OPENROUTER.defaultModel) }
+    var preset by remember { mutableStateOf(Llm.Provider.detect(baseUrl)) }
+    var showKey by remember { mutableStateOf(false) }
+    var testing by remember { mutableStateOf(false) }
+    var feedback by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+
+    androidx.compose.runtime.LaunchedEffect(baseUrl, apiKey, modelName) {
+        onDraftChange?.invoke(baseUrl, apiKey, modelName)
+    }
+
+    Column(Modifier.padding(16.dp)) {
+        Text("Provider", style = MaterialTheme.typography.labelLarge)
+        Spacer(Modifier.height(8.dp))
+        ChoiceChips(Llm.Provider.entries.map { it.label }, preset.label) { label ->
+            val picked = Llm.Provider.entries.first { it.label == label }
+            preset = picked
+            if (picked != Llm.Provider.CUSTOM) {
+                baseUrl = picked.baseUrl
+                modelName = picked.defaultModel
+            }
+            feedback = null
+        }
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = baseUrl,
+            onValueChange = { baseUrl = it; preset = Llm.Provider.detect(it); feedback = null },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Endpoint Base URL") },
+            placeholder = { Text("https://openrouter.ai/api/v1") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = apiKey,
+            onValueChange = { apiKey = it; feedback = null },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("API key") },
+            placeholder = { Text(preset.keyHint) },
+            singleLine = true,
+            visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            trailingIcon = {
+                TextButton(onClick = { showKey = !showKey }) { Text(if (showKey) "Hide" else "Show") }
+            },
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = modelName,
+            onValueChange = { modelName = it; feedback = null },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Model") },
+            placeholder = { Text(preset.defaultModel.ifBlank { "model-id" }) },
+            singleLine = true,
+        )
+        if (preset.sampleModels.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            ChoiceChips(preset.sampleModels, modelName.trim()) { pickedModel ->
+                modelName = pickedModel
+                feedback = null
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Hint("Works with OpenRouter, OpenAI, Google AI Studio, Groq, or any OpenAI-compatible /chat/completions endpoint.")
+        Spacer(Modifier.height(12.dp))
+        val canTest = !testing && baseUrl.isNotBlank() && modelName.isNotBlank() &&
+            (apiKey.isNotBlank() || baseUrl.trim().startsWith("http://", ignoreCase = true))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(
+                enabled = !testing,
+                onClick = {
+                    val cleanUrl = Llm.normalizeBaseUrl(baseUrl)
+                    baseUrl = cleanUrl
+                    modelName = modelName.trim()
+                    apiKey = apiKey.trim()
+                    Llm.saveConfig(ctx, cleanUrl, apiKey, modelName)
+                    feedback = if (Llm.ready(ctx)) true to "Saved ${Llm.modelName}" else false to Llm.status.value
+                    onSaved()
+                },
+            ) { Text("Save") }
+            OutlinedButton(
+                enabled = canTest,
+                onClick = {
+                    testing = true
+                    feedback = null
+                    val url = baseUrl
+                    val key = apiKey
+                    val model = modelName
+                    scope.launch {
+                        val res = withContext(Dispatchers.IO) { Llm.testConnection(url, key, model) }
+                        feedback = res.ok to res.message
+                        testing = false
+                    }
+                },
+            ) {
+                if (testing) {
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Testing…")
+                } else {
+                    Text("Test connection")
+                }
+            }
+        }
+        feedback?.let { (ok, msg) ->
+            Spacer(Modifier.height(8.dp))
+            Text(
+                msg,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (ok) LocalExtra.current.success else MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PrivacyPage(p: Perms, back: () -> Unit) {
     val model by Llm.status.collectAsState()
     var confirm by remember { mutableStateOf(false) }
-    var baseUrl by remember { mutableStateOf(Llm.config(ctx)?.baseUrl ?: "https://openrouter.ai/api/v1") }
-    var apiKey by remember { mutableStateOf(Llm.config(ctx)?.apiKey ?: "") }
-    var modelName by remember { mutableStateOf(Llm.config(ctx)?.model ?: "openai/gpt-oss-20b:free") }
-    SubPage("Privacy & engine", null, back) {
+    SubPage("AI & privacy", null, back) {
         item {
             Panel {
-                ListRow("AI provider", model, leading = { IconBadge(Icons.Filled.Face) })
+                ListRow("AI provider", model, leading = { IconBadge(Icons.Filled.Face) }, trailing = null)
             }
         }
         item { Overline("Cloud model") }
         item {
             Panel {
-                Column(Modifier.padding(16.dp)) {
-                    OutlinedTextField(baseUrl, { baseUrl = it }, Modifier.fillMaxWidth(), label = { Text("Base URL") }, singleLine = true)
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(apiKey, { apiKey = it }, Modifier.fillMaxWidth(), label = { Text("API key") }, singleLine = true)
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(modelName, { modelName = it }, Modifier.fillMaxWidth(), label = { Text("Model") }, singleLine = true)
-                    Spacer(Modifier.height(12.dp))
-                    Button(onClick = { Llm.saveConfig(ctx, baseUrl, apiKey, modelName); Llm.load(ctx) }) { Text("Save") }
-                }
+                CloudModelEditor()
             }
+        }
+        item {
+            Hint(
+                "Message text used for AI planning is sent to your configured endpoint. Your rules, calendar, and location stay on this phone.",
+                Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+            )
         }
         item { Overline("Permissions") }
         item {

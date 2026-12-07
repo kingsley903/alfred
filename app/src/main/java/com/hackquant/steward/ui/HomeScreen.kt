@@ -120,8 +120,11 @@ fun HomeScreen(perms: Perms, openSettings: () -> Unit) {
                 handled = today.size,
                 actions = today.sumOf { a -> a.entries.count { it.status == Status.DONE } },
                 waiting = pending.sumOf { a -> a.entries.count { it.status == Status.PENDING } },
-                engine = if (Llm.ready()) "Private AI on this phone · ${Llm.modelName}" else model,
+                engine = model,
             )
+        }
+        if (!Llm.ready(ctx)) item {
+            Nudge("Add your AI API key to turn on smart replies", "Set up", openSettings)
         }
         if (!perms.notificationAccess) item {
             Nudge("Alfred can't see new messages yet", "Allow", perms.openNotificationAccess)
@@ -487,7 +490,7 @@ private fun LiveCard(a: Activity, position: Int) {
                     Text(stage.label, style = MaterialTheme.typography.titleSmall)
                     Hint(when (stage) {
                         Stage.QUEUED -> if (position > 0) "$position message${if (position > 1) "s" else ""} ahead" else "Starting…"
-                        Stage.THINKING -> "Private, on this phone · ${secs}s"
+                        Stage.THINKING -> "Cloud AI · ${secs}s"
                         Stage.ACTING -> "Applying your settings"
                     })
                 }

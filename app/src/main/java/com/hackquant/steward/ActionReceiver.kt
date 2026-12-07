@@ -16,6 +16,7 @@ class ActionReceiver : BroadcastReceiver() {
 
     override fun onReceive(ctx: Context, intent: Intent) {
         Store.init(ctx)
+        Llm.init(ctx)
         val id = intent.getLongExtra("activity", -1)
         fun background(work: () -> Unit) {
             val pending = goAsync()

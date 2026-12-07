@@ -180,7 +180,7 @@ data class Example(val sender: String, val theirs: String, val mine: String, val
 /** Where a message is in the pipeline while Alfred works on it. */
 enum class Stage(val label: String) {
     QUEUED("Waiting in line"),
-    THINKING("Reading it with the on-device AI"),
+    THINKING("Thinking with cloud AI"),
     ACTING("Taking action"),
 }
 

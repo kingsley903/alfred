@@ -37,6 +37,7 @@ class TestReceiver : BroadcastReceiver() {
 
     override fun onReceive(ctx: Context, intent: Intent) {
         Store.init(ctx)
+        Llm.init(ctx)
         val from = intent.getStringExtra("from") ?: "Tester"
         when (intent.action) {
             TEST -> {
