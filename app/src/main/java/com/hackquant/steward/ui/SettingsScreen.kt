@@ -307,14 +307,27 @@ private fun PrivacyPage(p: Perms, back: () -> Unit) {
     val ctx = LocalContext.current
     val model by Llm.status.collectAsState()
     var confirm by remember { mutableStateOf(false) }
+    var baseUrl by remember { mutableStateOf(Llm.config(ctx)?.baseUrl ?: "https://openrouter.ai/api/v1") }
+    var apiKey by remember { mutableStateOf(Llm.config(ctx)?.apiKey ?: "") }
+    var modelName by remember { mutableStateOf(Llm.config(ctx)?.model ?: "openai/gpt-oss-20b:free") }
     SubPage("Privacy & engine", null, back) {
         item {
             Panel {
-                ListRow("Runs on this phone", "Messages, memory and location are processed here and never uploaded.",
-                    leading = { IconBadge(Icons.Filled.Lock) }, trailing = null)
-                Divider()
-                ListRow("AI model", model, leading = { IconBadge(Icons.Filled.Face) },
-                    trailing = if (Llm.ready()) null else ({ TextButton(onClick = { Llm.load(ctx) }) { Text("Retry") } }))
+                ListRow("AI provider", model, leading = { IconBadge(Icons.Filled.Face) })
+            }
+        }
+        item { Overline("Cloud model") }
+        item {
+            Panel {
+                Column(Modifier.padding(16.dp)) {
+                    OutlinedTextField(baseUrl, { baseUrl = it }, Modifier.fillMaxWidth(), label = { Text("Base URL") }, singleLine = true)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(apiKey, { apiKey = it }, Modifier.fillMaxWidth(), label = { Text("API key") }, singleLine = true)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(modelName, { modelName = it }, Modifier.fillMaxWidth(), label = { Text("Model") }, singleLine = true)
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = { Llm.saveConfig(ctx, baseUrl, apiKey, modelName); Llm.load(ctx) }) { Text("Save") }
+                }
             }
         }
         item { Overline("Permissions") }
