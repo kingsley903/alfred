@@ -1,4 +1,4 @@
-package com.hackquant.steward.ui
+﻿package com.hackquant.steward.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -73,12 +73,12 @@ fun Onboarding(perms: Perms) {
             when (step) {
                 0 -> Welcome()
                 1 -> PermissionStep(Icons.Filled.Notifications, "See new messages",
-                    "Alfred reads message notifications from the apps you choose, so it can act on them. It can't open your chats or see older messages.",
+                    "K.bot reads message notifications from the apps you choose, so it can act on them. It can't open your chats or see older messages.",
                     perms.notificationAccess)
                 2 -> PermissionStep(Icons.Filled.DateRange, "Your calendar",
                     "So it can add plans like \"dinner tomorrow at 8\" straight to your calendar.", perms.calendar)
                 3 -> PermissionStep(Icons.Filled.LocationOn, "Where you are",
-                    "Optional. Lets Alfred know when you're home or at work, and remind you when you arrive somewhere. Your location stays on this phone and is never shared with anyone.",
+                    "Optional. Lets K.bot know when you're home or at work, and remind you when you arrive somewhere. Your location stays on this phone and is never shared with anyone.",
                     perms.location)
                 4 -> AboutYou()
                 5 -> CloudAiStep { url, key, model -> draftAi = Triple(url, key, model) }
@@ -110,7 +110,7 @@ fun Onboarding(perms: Perms) {
                  else Triple("Allow location", perms.requestLocation, "Not now" to next)
             4 -> Triple("Continue", next, null)
             5 -> Triple("Continue", saveAiAndNext, if (aiReady || draftReady) null else "Skip for now" to next)
-            else -> Triple<String, () -> Unit, Pair<String, () -> Unit>?>("Start Alfred", { Store.update { it.copy(onboarded = true) } }, null)
+            else -> Triple<String, () -> Unit, Pair<String, () -> Unit>?>("Start K.bot", { Store.update { it.copy(onboarded = true) } }, null)
         }
         // Advance automatically once a permission is granted.
         LaunchedEffect(perms.notificationAccess, perms.calendar, perms.location, step) {
@@ -137,7 +137,7 @@ private fun Hero(icon: ImageVector, title: String, body: String) {
 
 @Composable
 private fun Welcome() {
-    Hero(Icons.Filled.Face, "Meet Alfred", "Your discreet butler for messages. Plans, reminders and quick replies, handled quietly while you get on with your day.")
+    Hero(Icons.Filled.Face, "Meet K.bot", "Your discreet butler for messages. Plans, reminders and quick replies, handled quietly while you get on with your day.")
     Spacer(Modifier.height(32.dp))
     Promise(Icons.Filled.Lock, "Your own AI key", "Connect OpenRouter, OpenAI, Google AI Studio, or any compatible endpoint using your own API key.")
     Promise(Icons.Filled.Settings, "You're in control", "Decide what it can do, and for whom.")
@@ -169,7 +169,7 @@ private fun PermissionStep(icon: ImageVector, title: String, body: String, grant
 private fun AboutYou() {
     val config by Store.config.collectAsState()
     var picked by remember { mutableStateOf(config.style.split(", ").filter { it in STYLES }.toSet()) }
-    Hero(Icons.Filled.Face, "How do you text?", "Alfred writes replies as you. Pick everything that sounds like you.")
+    Hero(Icons.Filled.Face, "How do you text?", "K.bot writes replies as you. Pick everything that sounds like you.")
     Spacer(Modifier.height(24.dp))
     OutlinedTextField(config.userName, { v -> Store.update { it.copy(userName = v) } }, Modifier.fillMaxWidth(),
         label = { Text("Your first name") }, singleLine = true)

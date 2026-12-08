@@ -1,4 +1,4 @@
-package com.hackquant.steward
+﻿package com.hackquant.steward
 
 import android.app.Notification
 import android.app.PendingIntent
@@ -19,7 +19,7 @@ import java.io.File
  *   adb shell am broadcast -n com.hackquant.steward/.TestReceiver -a com.hackquant.steward.TEST_COMMAND --es text "what's pending"
  *   adb shell am broadcast -n com.hackquant.steward/.TestReceiver -a com.hackquant.steward.TEST_FOLLOWUP --es from "Praveen"
  *
- * Replies Alfred sends to a test chat land in files/test_sent.log instead of a real app.
+ * Replies K.bot sends to a test chat land in files/test_sent.log instead of a real app.
  */
 class TestReceiver : BroadcastReceiver() {
     companion object {
@@ -43,7 +43,7 @@ class TestReceiver : BroadcastReceiver() {
             TEST -> {
                 val text = intent.getStringExtra("text") ?: return
                 val chat = intent.getStringExtra("chat")
-                // A fake inline-reply action that delivers whatever Alfred sends back to SINK below.
+                // A fake inline-reply action that delivers whatever K.bot sends back to SINK below.
                 val sink = PendingIntent.getBroadcast(ctx, from.hashCode(),
                     Intent(ctx, TestSink::class.java).setAction(SINK).putExtra("from", from),
                     PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -75,7 +75,7 @@ class TestReceiver : BroadcastReceiver() {
     }
 }
 
-/** Receives what Alfred "sends" to a test chat. Internal only: Alfred itself is the sender. */
+/** Receives what K.bot "sends" to a test chat. Internal only: K.bot itself is the sender. */
 class TestSink : BroadcastReceiver() {
     companion object {
         fun log(ctx: Context, line: String) = File(ctx.filesDir, "test_sent.log").appendText(line.replace("\n", " ⏎ ") + "\n")

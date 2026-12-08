@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Alfred and installs it on the connected phone.
+# Builds K.bot and installs it on the connected phone.
 set -e
 cd "$(dirname "$0")"
 ADB="$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"

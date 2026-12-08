@@ -1,4 +1,4 @@
-package com.hackquant.steward
+﻿package com.hackquant.steward
 
 import android.content.Context
 import android.util.Log
@@ -232,7 +232,7 @@ object Llm {
         }
         if (cfg.provider == Provider.OPENROUTER) {
             reqBuilder.addHeader("HTTP-Referer", "https://github.com/hackquant/alfred")
-            reqBuilder.addHeader("X-Title", "Alfred")
+            reqBuilder.addHeader("X-Title", "K.bot")
         }
 
         return try {

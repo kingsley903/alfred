@@ -1,4 +1,4 @@
-package com.hackquant.steward.ui
+﻿package com.hackquant.steward.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +69,7 @@ fun RulesScreen() {
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         item {
-            PageHeader("Rules", "Tell Alfred how you like things done, in your own words.", action = {
+            PageHeader("Rules", "Tell K.bot how you like things done, in your own words.", action = {
                 FilledTonalButton(onClick = { adding = true }) {
                     Icon(Icons.Filled.Add, null); Spacer(Modifier.width(6.dp)); Text("New")
                 }
@@ -78,7 +78,7 @@ fun RulesScreen() {
         item { Spacer(Modifier.height(12.dp)) }
         item {
             Panel {
-                ListRow("Try a message", "See what Alfred would do, without doing it", leading = { IconBadge(Icons.Filled.PlayArrow) },
+                ListRow("Try a message", "See what K.bot would do, without doing it", leading = { IconBadge(Icons.Filled.PlayArrow) },
                     onClick = { testing = true })
             }
         }
@@ -86,7 +86,7 @@ fun RulesScreen() {
         item {
             Panel {
                 if (config.rules.isEmpty()) EmptyState(Icons.Filled.Build, "No rules yet",
-                    "Rules shape how Alfred handles messages. Tap New to write one or start from an idea.")
+                    "Rules shape how K.bot handles messages. Tap New to write one or start from an idea.")
                 config.rules.forEachIndexed { i, r ->
                     if (i > 0) Divider()
                     Row(Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.Top) {
@@ -108,7 +108,7 @@ fun RulesScreen() {
         }
         item {
             Hint("Rules guide the AI, and your Skills and People settings always have the final say. " +
-                "For example, a rule can't make Alfred reply to a group you've set to Leave them alone.",
+                "For example, a rule can't make K.bot reply to a group you've set to Leave them alone.",
                 Modifier.padding(horizontal = 4.dp, vertical = 16.dp))
         }
         item { Spacer(Modifier.height(24.dp)) }
@@ -191,10 +191,10 @@ private fun TestSheet(close: () -> Unit) {
             Button(enabled = !running && from.isNotBlank() && text.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(top = 12.dp), onClick = {
                 running = true; plan = null
                 Agent.preview(ctx, Incoming(from.trim(), "Test", "", text.trim())) { plan = it; running = false }
-            }) { Text(if (running) "Thinking…" else "See what Alfred would do") }
+            }) { Text(if (running) "Thinking…" else "See what K.bot would do") }
             if (running) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
             plan?.let { p ->
-                Label("Alfred would")
+                Label("K.bot would")
                 Panel {
                     if (p.proposals.isEmpty()) ListRow("Do nothing", "Nothing here needs action", trailing = null)
                     p.proposals.forEachIndexed { i, pr ->

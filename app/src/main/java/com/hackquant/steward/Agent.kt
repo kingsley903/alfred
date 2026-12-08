@@ -1,4 +1,4 @@
-package com.hackquant.steward
+﻿package com.hackquant.steward
 
 import android.content.Context
 import android.util.Log
@@ -168,7 +168,7 @@ object Agent {
             val reply = if (skill == Skill.REPLY) a.optString("text") else ""
             val skillLevel = c.autonomy(skill)
             val isPerson = category == Category.PERSONAL || category == Category.GROUP_CHAT
-            // The first setting that holds Alfred back is the one we report.
+            // The first setting that holds K.bot back is the one we report.
             // Scheduling is the owner's decision unless one of their rules asked for it.
             val ruleAsked = c.rules.filter { it.enabled }.getOrNull(ruleIndex - 1)?.text
                 ?.contains(Regex("(?i)remind|calendar|schedule")) == true
@@ -208,7 +208,7 @@ object Agent {
                 else -> Proposal(skill, a, Decision.AUTO)
             }
         }
-        // Safety net: if a person wrote and Alfred is neither replying nor briefing, tell the owner anyway.
+        // Safety net: if a person wrote and K.bot is neither replying nor briefing, tell the owner anyway.
         val handled = proposals.any { (it.skill == Skill.REPLY || it.skill == Skill.BRIEF) && it.decision != Decision.BLOCKED }
         val urgent = URGENT.containsMatchIn(msg.text)
         val personal = category == Category.PERSONAL || category == Category.UNKNOWN
@@ -229,7 +229,7 @@ object Agent {
                 p.copy(action = JSONObject(p.action.toString()).put("summary", "⚠️ Urgent · " + p.action.optString("summary")))
             else p
         }
-        // Never leave a person hanging: if Alfred is only briefing the owner or waiting for approval,
+        // Never leave a person hanging: if K.bot is only briefing the owner or waiting for approval,
         // send a safe acknowledgement now. It promises nothing beyond passing the message on.
         val repliedNow = proposalsWithBrief.any { it.skill == Skill.REPLY && it.decision == Decision.AUTO }
         val waitingOnOwner = proposalsWithBrief.any {
@@ -258,7 +258,7 @@ object Agent {
     // A reminder is only useful for tasks and deadlines the message actually mentions.
     private val REMIND_CUE = Regex("""(?i)\b(remind|don'?t forget|dont forget|due|deadline|submit|pay|bill|appointment|renew|expires?|before)\b""")
 
-    // When Alfred last sent each person a canned greeting or acknowledgement.
+    // When K.bot last sent each person a canned greeting or acknowledgement.
     private val lastCanned = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     // Signatures of AI assistants, ours included, so two bots never reply to each other.
@@ -280,7 +280,7 @@ object Agent {
 
     private fun cleanReply(text: String, owner: String, bot: String): String {
         var t = text.trim().removeSurrounding("\"").removeSurrounding("“", "”").trim()
-        t = t.replace(Regex("""(?i)^(${Regex.escape(bot)}|alfred|assistant)\s*:\s*"""), "")
+        t = t.replace(Regex("""(?i)^(${Regex.escape(bot)}|K.bot|assistant)\s*:\s*"""), "")
         t = t.replace(Regex("""(?i)^${Regex.escape(owner)}\s+(says?|said)\s*:?\s*"""), "")
         if (CHATBOT.containsMatchIn(t)) t = "Thanks for your message! I've let $owner know 🙂"
         return t

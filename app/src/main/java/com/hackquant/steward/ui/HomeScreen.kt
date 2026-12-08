@@ -1,4 +1,4 @@
-package com.hackquant.steward.ui
+﻿package com.hackquant.steward.ui
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -127,7 +127,7 @@ fun HomeScreen(perms: Perms, openSettings: () -> Unit) {
             Nudge("Add your AI API key to turn on smart replies", "Set up", openSettings)
         }
         if (!perms.notificationAccess) item {
-            Nudge("Alfred can't see new messages yet", "Allow", perms.openNotificationAccess)
+            Nudge("K.bot can't see new messages yet", "Allow", perms.openNotificationAccess)
         } else if (config.paused) item {
             Nudge("Paused. New messages are being ignored.", "Resume") { Store.update { it.copy(paused = false) } }
         }
@@ -151,14 +151,14 @@ fun HomeScreen(perms: Perms, openSettings: () -> Unit) {
             items(waiting.sortedByDescending { (a, e) -> Owner.priority(a, e) == Owner.Priority.URGENT }, key = { (a, e) -> "w${a.id}-${e.id}" }) { (a, e) -> WaitingCard(a, e) }
         }
         Owner.autonomySuggestion(config)?.let { g -> item { SuggestionCard(g, config.approvals[g.id] ?: 3) } }
-        item { AskAlfred(acts.firstOrNull { it.msg.chat == null }?.msg?.sender?.substringBefore(" ")) }
+        item { AskKbot(acts.firstOrNull { it.msg.chat == null }?.msg?.sender?.substringBefore(" ")) }
         if (fyi.isNotEmpty()) {
             item { Overline("For your information") }
             item { FyiPanel(fyi) }
         }
 
         if (upcoming.isNotEmpty()) {
-            item { Overline("Coming up · added by Alfred") }
+            item { Overline("Coming up · added by K.bot") }
             item {
                 Panel {
                     upcoming.forEachIndexed { i, ev ->
@@ -174,7 +174,7 @@ fun HomeScreen(perms: Perms, openSettings: () -> Unit) {
         if (conversations.isEmpty()) item {
             Panel {
                 EmptyState(Icons.Filled.CheckCircle, "All quiet",
-                    "When someone messages you in a watched app, the conversation and what Alfred did show up here.")
+                    "When someone messages you in a watched app, the conversation and what K.bot did show up here.")
             }
         } else item {
             Panel {
@@ -279,7 +279,7 @@ private fun PendingCard(a: Activity) {
             Sender(a)
             Bubble(a.msg.text)
             Spacer(Modifier.height(14.dp))
-            Text("Alfred suggests", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("K.bot suggests", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             waiting.forEach { e -> Suggestion(a, e) }
             if (waiting.size > 1) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { thread { Tools.approve(ctx, a.id, null) } }) { Text("Approve all") }
@@ -359,7 +359,7 @@ private fun ConversationRow(sender: String, newestFirst: List<Activity>) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AppIcon(latest.msg.pkg, 13.dp)
                     if (latest.msg.pkg.isNotBlank()) Spacer(Modifier.width(5.dp))
-                    Text(latest.stage?.let { "Alfred: ${it.label.lowercase()}…" } ?: latest.msg.text,
+                    Text(latest.stage?.let { "K.bot: ${it.label.lowercase()}…" } ?: latest.msg.text,
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (latest.stage != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -379,7 +379,7 @@ private fun ConversationRow(sender: String, newestFirst: List<Activity>) {
     }
 }
 
-/** Their messages on the left, what Alfred did on the right, oldest at the top. Scrolls inside the row. */
+/** Their messages on the left, what K.bot did on the right, oldest at the top. Scrolls inside the row. */
 @Composable
 private fun ConversationThread(oldestFirst: List<Activity>) {
     val scroll = rememberScrollState()
@@ -427,12 +427,12 @@ private fun Ours(a: Activity, e: Entry) {
     val reply = if (e.skill == Skill.REPLY) org.json.JSONObject(e.action).optString("text") else ""
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         if (e.skill == Skill.REPLY && e.status == Status.DONE && reply.isNotBlank()) {
-            // A message Alfred actually sent, styled like your own chat bubble.
+            // A message K.bot actually sent, styled like your own chat bubble.
             Text(reply, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.fillMaxWidth(0.85f).wrapContentWidth(Alignment.End)
                     .clip(RoundedCornerShape(16.dp, 4.dp, 16.dp, 16.dp))
                     .background(MaterialTheme.colorScheme.primary).padding(horizontal = 12.dp, vertical = 8.dp))
-            Text("Sent by Alfred", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Text("Sent by K.bot", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(end = 4.dp, top = 2.dp))
         } else {
             val (label, tint) = when (e.status) {
@@ -469,7 +469,7 @@ private fun Ours(a: Activity, e: Entry) {
     }
 }
 
-/** A message Alfred is working on right now, with a live stage and timer. */
+/** A message K.bot is working on right now, with a live stage and timer. */
 @Composable
 private fun LiveCard(a: Activity, position: Int) {
     val now by produceState(System.currentTimeMillis()) {

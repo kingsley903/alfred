@@ -1,4 +1,4 @@
-package com.hackquant.steward.ui
+﻿package com.hackquant.steward.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -72,7 +72,7 @@ fun PeopleScreen() {
     var editChat by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        item { PageHeader("People", "Who Alfred handles, how it talks to them, and how much it may do.") }
+        item { PageHeader("People", "Who K.bot handles, how it talks to them, and how much it may do.") }
         item { Overline("Message types") }
         item {
             Panel {
@@ -101,7 +101,7 @@ fun PeopleScreen() {
         item {
             Panel {
                 if (config.contacts.isEmpty()) EmptyState(Icons.Filled.Person, "No one yet",
-                    "People appear here after they message you one-to-one. Put them in a circle so Alfred knows how to treat them.")
+                    "People appear here after they message you one-to-one. Put them in a circle so K.bot knows how to treat them.")
                 config.contacts.keys.sorted().forEachIndexed { i, name ->
                     if (i > 0) Divider()
                     val g = config.groupOf(name)
@@ -114,7 +114,7 @@ fun PeopleScreen() {
         item {
             Panel {
                 if (config.groupChats.isEmpty()) EmptyState(Icons.Filled.Email, "No group chats yet",
-                    "Groups appear here after their first message. By default Alfred only reads a group message when it mentions you.")
+                    "Groups appear here after their first message. By default K.bot only reads a group message when it mentions you.")
                 config.groupChats.keys.sorted().forEachIndexed { i, chat ->
                     if (i > 0) Divider()
                     val mode = config.chatMode(chat)
@@ -127,7 +127,7 @@ fun PeopleScreen() {
         item {
             Panel {
                 if (config.ignoredSenders.isEmpty() && config.ignoredWords.isEmpty())
-                    ListRow("Nothing ignored", "Alfred skips these people and words completely.", trailing = null)
+                    ListRow("Nothing ignored", "K.bot skips these people and words completely.", trailing = null)
                 config.ignoredSenders.forEach { who ->
                     ListRow(who, "Person", leading = { Avatar(who, 36.dp) }, trailing = {
                         TextButton(onClick = { Store.update { it.copy(ignoredSenders = it.ignoredSenders - who) } }) { Text("Remove") }
@@ -163,7 +163,7 @@ private fun GroupSheet(g: Group, close: () -> Unit) {
     fun save(f: (Group) -> Group) = Store.update { c -> c.copy(groups = c.groups.map { if (it.id == g.id) f(it) else it }) }
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).navigationBarsPadding()) {
-            SheetTitle(g.name, "How Alfred handles people in this circle.")
+            SheetTitle(g.name, "How K.bot handles people in this circle.")
             Label("Tone")
             ChoiceChips(TONES, TONES.firstOrNull { it.equals(g.tone, true) } ?: g.tone.replaceFirstChar { it.uppercase() }) { v ->
                 save { it.copy(tone = v.lowercase()) }
@@ -172,13 +172,13 @@ private fun GroupSheet(g: Group, close: () -> Unit) {
             ChoiceChips(LANGS, g.language.ifBlank { LANGS.first() }) { v -> save { it.copy(language = if (v == LANGS.first()) "" else v) } }
             Label("When they message you")
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChoiceCard("Reply for me", "Alfred sends replies on its own.", g.autonomy == Autonomy.AUTO) {
+                ChoiceCard("Reply for me", "K.bot sends replies on its own.", g.autonomy == Autonomy.AUTO) {
                     save { it.copy(autonomy = Autonomy.AUTO) }
                     // Picking this for a group is a clear signal; don't let the global Reply skill silently hold it back.
                     Store.update { c -> if (c.autonomy(Skill.REPLY) == Autonomy.ASK) c.copy(skills = c.skills + (Skill.REPLY to Autonomy.AUTO)) else c }
                 }
                 ChoiceCard("Ask me first", "Drafts a reply and waits for your OK.", g.autonomy == Autonomy.ASK) { save { it.copy(autonomy = Autonomy.ASK) } }
-                ChoiceCard("Leave them alone", "Alfred ignores everyone in this circle.", g.autonomy == Autonomy.OFF) { save { it.copy(autonomy = Autonomy.OFF) } }
+                ChoiceCard("Leave them alone", "K.bot ignores everyone in this circle.", g.autonomy == Autonomy.OFF) { save { it.copy(autonomy = Autonomy.OFF) } }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (g.id != Config.OTHERS) TextButton(onClick = {
@@ -262,8 +262,8 @@ private fun CategorySheet(cat: Category, level: Autonomy, close: () -> Unit) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SheetTitle(cat.label, cat.desc)
             ChoiceCard("Handle normally", "Follows your Skills and People settings.", level == Autonomy.AUTO) { set(Autonomy.AUTO) }
-            ChoiceCard("Always ask first", "Alfred only suggests. Nothing happens without your OK.", level == Autonomy.ASK) { set(Autonomy.ASK) }
-            ChoiceCard("Ignore", "Alfred skips these messages completely. The AI never reads them.", level == Autonomy.OFF) { set(Autonomy.OFF) }
+            ChoiceCard("Always ask first", "K.bot only suggests. Nothing happens without your OK.", level == Autonomy.ASK) { set(Autonomy.ASK) }
+            ChoiceCard("Ignore", "K.bot skips these messages completely. The AI never reads them.", level == Autonomy.OFF) { set(Autonomy.OFF) }
         }
     }
 }
@@ -275,7 +275,7 @@ private fun IgnoreSheet(config: Config, close: () -> Unit) {
     var value by remember { mutableStateOf("") }
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-            SheetTitle("Ignore", "Alfred will skip these completely.")
+            SheetTitle("Ignore", "K.bot will skip these completely.")
             ChoiceChips(listOf("Person", "Word or phrase"), kind) { kind = it; value = "" }
             Spacer(Modifier.height(14.dp))
             OutlinedTextField(value, { value = it }, Modifier.fillMaxWidth(), singleLine = true,
@@ -312,7 +312,7 @@ private fun ChatSheet(chat: String, config: Config, close: () -> Unit) {
                 SheetTitle(chat, "Group chat")
             }
             ChatMode.entries.forEach { m -> ChoiceCard(m.label, m.desc, mode == m) { set(m) } }
-            Hint(if (names.isEmpty()) "Add your name in Settings → Profile so Alfred can spot mentions."
+            Hint(if (names.isEmpty()) "Add your name in Settings → Profile so K.bot can spot mentions."
                  else "Counts as a mention: ${names.joinToString()}. Add nicknames in Settings → Profile.")
         }
     }

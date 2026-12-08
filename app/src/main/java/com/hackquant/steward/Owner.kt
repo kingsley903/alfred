@@ -1,4 +1,4 @@
-package com.hackquant.steward
+﻿package com.hackquant.steward
 
 import android.Manifest
 import android.app.AlarmManager
@@ -17,14 +17,14 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
- * Everything that happens on the owner's side of Alfred: their status and calendar, answering a briefing,
- * follow-ups, how loudly to interrupt them, learning from how they reply, and "Ask Alfred" commands.
+ * Everything that happens on the owner's side of K.bot: their status and calendar, answering a briefing,
+ * follow-ups, how loudly to interrupt them, learning from how they reply, and "Ask K.bot" commands.
  */
 object Owner {
     private val clock = SimpleDateFormat("h:mm a", Locale.US)
-    private const val URGENT_CHANNEL = "alfred_urgent"
-    private const val DECISION_CHANNEL = "alfred_decisions"
-    private const val FYI_CHANNEL = "alfred_fyi"
+    private const val URGENT_CHANNEL = "K.bot_urgent"
+    private const val DECISION_CHANNEL = "K.bot_decisions"
+    private const val FYI_CHANNEL = "K.bot_fyi"
     private const val FYI_ID = 424242
     const val ANSWER_KEY = "owner_answer"
 
@@ -106,7 +106,7 @@ object Owner {
     private val AFFIRMATIVE = Regex("""(?i)^\s*(yes|yeah|yep|yup|sure|ok(ay)?|works|fine|done|cool|haan|ha|great|👍)""")
 
     /**
-     * The owner's answer (a quick button or a few typed words) becomes a proper message from Alfred,
+     * The owner's answer (a quick button or a few typed words) becomes a proper message from K.bot,
      * gets sent, and closes the open item. An affirmative answer to a dated plan also books it.
      * Blocking: call from a background thread. Returns what happened, for the UI.
      */
@@ -130,7 +130,7 @@ object Owner {
                 added += Entry(Store.newId(), Skill.CALENDAR, r.summary, if (r.ok) Status.DONE else Status.FAILED, "{}", r.undo)
                 r.ok
             } == true
-        // The owner has decided: briefs are answered and any drafts Alfred was holding are superseded.
+        // The owner has decided: briefs are answered and any drafts K.bot was holding are superseded.
         Store.updateActivity(activityId) { act ->
             act.copy(entries = act.entries.map { e ->
                 when {
@@ -164,7 +164,7 @@ object Owner {
 
     // ---------------- Learning from the owner ----------------
 
-    /** Keeps how the owner actually replied, and closes anything Alfred was holding for that person. */
+    /** Keeps how the owner actually replied, and closes anything K.bot was holding for that person. */
     fun learn(sender: String, theirs: String, mine: String) {
         if (mine.isBlank()) return
         Store.update { c -> c.copy(examples = (c.examples + Example(sender, theirs.take(200), mine.take(200), now())).takeLast(40)) }
@@ -197,7 +197,7 @@ object Owner {
         return c.examples.filter { c.groupOf(it.sender).id == circle }.takeLast(1)
     }
 
-    /** Counts approvals per circle; after three, Home suggests letting Alfred reply on its own. */
+    /** Counts approvals per circle; after three, Home suggests letting K.bot reply on its own. */
     fun noteApproval(circleId: String) =
         Store.update { it.copy(approvals = it.approvals + (circleId to ((it.approvals[circleId] ?: 0) + 1))) }
 
@@ -244,7 +244,7 @@ object Owner {
                 val body = fyi.take(6).joinToString("\n") { (_, en) -> "• " + en.summary.removePrefix("Told you: ") }
                 nm.notify(FYI_ID, Notification.Builder(ctx, FYI_CHANNEL)
                     .setSmallIcon(android.R.drawable.ic_menu_agenda)
-                    .setContentTitle("Alfred · ${fyi.size} for your information")
+                    .setContentTitle("K.bot · ${fyi.size} for your information")
                     .setContentText(text)
                     .setStyle(Notification.BigTextStyle().bigText(body))
                     .setContentIntent(open).setAutoCancel(true).build())
@@ -253,7 +253,7 @@ object Owner {
                 val canAnswer = Replies.canSend(a.msg.replyId)
                 val b = Notification.Builder(ctx, if (p == Priority.URGENT) URGENT_CHANNEL else DECISION_CHANNEL)
                     .setSmallIcon(android.R.drawable.ic_menu_agenda)
-                    .setContentTitle((if (p == Priority.URGENT) "⚠️ " else "") + "Alfred · ${a.msg.sender}")
+                    .setContentTitle((if (p == Priority.URGENT) "⚠️ " else "") + "K.bot · ${a.msg.sender}")
                     .setContentText(text)
                     .setStyle(Notification.BigTextStyle().bigText("$text\n“${a.msg.text.take(160)}”"))
                     .setContentIntent(open).setAutoCancel(true)
@@ -313,7 +313,7 @@ object Owner {
         }
     }
 
-    // ---------------- Ask Alfred ----------------
+    // ---------------- Ask K.bot ----------------
 
     /** Plain-language commands from the owner. Blocking: call from a background thread. */
     fun command(ctx: Context, input: String): String {

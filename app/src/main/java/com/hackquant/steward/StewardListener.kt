@@ -1,4 +1,4 @@
-package com.hackquant.steward
+﻿package com.hackquant.steward
 
 import android.app.Notification
 import android.os.Bundle
@@ -51,7 +51,7 @@ class StewardListener : NotificationListenerService() {
         @Suppress("DEPRECATION")
         val thread = extras.getParcelableArray(Notification.EXTRA_MESSAGES)?.mapNotNull { it as? Bundle }.orEmpty()
         val last = thread.lastOrNull()
-        // The owner replied themselves: learn from it and close what Alfred was holding for this person.
+        // The owner replied themselves: learn from it and close what K.bot was holding for this person.
         if (last != null && isFromUser(extras, last)) {
             val mine = last.getCharSequence("text")?.toString().orEmpty()
             if (mine.isNotBlank() && !Replies.sentRecently(mine)) {

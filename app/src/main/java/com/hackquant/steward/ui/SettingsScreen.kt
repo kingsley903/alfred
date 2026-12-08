@@ -1,4 +1,4 @@
-package com.hackquant.steward.ui
+﻿package com.hackquant.steward.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -107,13 +107,13 @@ private fun SettingsHome(p: Perms, open: (Page) -> Unit) {
             Panel {
                 ListRow(c.userName.ifBlank { "Your profile" }, c.style, leading = { Avatar(c.userName.ifBlank { "You" }) }, onClick = { open(Page.PROFILE) })
                 Divider()
-                ListRow("Memory", "${c.facts.size} things Alfred knows", leading = { IconBadge(Icons.Filled.Star) }, onClick = { open(Page.MEMORY) })
+                ListRow("Memory", "${c.facts.size} things K.bot knows", leading = { IconBadge(Icons.Filled.Star) }, onClick = { open(Page.MEMORY) })
                 Divider()
                 ListRow("Places", if (c.places.isEmpty()) "Add Home, Office…" else c.places.joinToString { it.name },
                     leading = { IconBadge(Icons.Filled.LocationOn) }, onClick = { open(Page.PLACES) })
             }
         }
-        item { Overline("Alfred") }
+        item { Overline("K.bot") }
         item {
             Panel {
                 ListRow("What it can do", "$autoCount automatic · ${Skill.entries.size - autoCount - offCount} ask first · $offCount off",
@@ -224,7 +224,7 @@ private fun SkillsPage(back: () -> Unit) {
 private fun MemoryPage(back: () -> Unit) {
     val c by Store.config.collectAsState()
     var fact by remember { mutableStateOf("") }
-    SubPage("Memory", "Things Alfred uses to act for you. It adds to this as it learns, and you can remove anything.", back) {
+    SubPage("Memory", "Things K.bot uses to act for you. It adds to this as it learns, and you can remove anything.", back) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(fact, { fact = it }, Modifier.weight(1f), placeholder = { Text("e.g. Deliveries go to Gate 2") }, singleLine = true)
@@ -256,12 +256,12 @@ private fun PlacesPage(p: Perms, back: () -> Unit) {
     val c by Store.config.collectAsState()
     var name by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
-    SubPage("Places", "Alfred knows when you're at these places, and can remind you when you arrive.", back) {
+    SubPage("Places", "K.bot knows when you're at these places, and can remind you when you arrive.", back) {
         if (!p.location) item {
             Panel { ListRow("Location is off", "Needed to save places", trailing = { TextButton(onClick = p.requestLocation) { Text("Allow") } }) }
         } else if (!p.backgroundLocation) item {
             Panel {
-                ListRow("Allow all the time", "For arrival reminders while Alfred runs in the background",
+                ListRow("Allow all the time", "For arrival reminders while K.bot runs in the background",
                     trailing = { TextButton(onClick = p.requestBackgroundLocation) { Text("Allow") } })
             }
         }
@@ -306,7 +306,7 @@ private fun PlacesPage(p: Perms, back: () -> Unit) {
 @Composable
 private fun AppsPage(back: () -> Unit) {
     val c by Store.config.collectAsState()
-    SubPage("Apps it watches", "Alfred only reads notifications from apps switched on here. New messaging apps show up switched off.", back) {
+    SubPage("Apps it watches", "K.bot only reads notifications from apps switched on here. New messaging apps show up switched off.", back) {
         item {
             Panel {
                 c.apps.forEachIndexed { i, app ->
@@ -490,7 +490,7 @@ private fun PrivacyPage(p: Perms, back: () -> Unit) {
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text("Forget everything?") },
-        text = { Text("This erases everything Alfred knows and has done, and starts setup again.") },
+        text = { Text("This erases everything K.bot knows and has done, and starts setup again.") },
         confirmButton = { Button(onClick = { Store.forgetEverything(); confirm = false }) { Text("Erase") } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
     )

@@ -1,4 +1,4 @@
-package com.hackquant.steward
+﻿package com.hackquant.steward
 
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +15,7 @@ enum class Skill(val id: String, val label: String, val desc: String, val defaul
     REMINDER("reminder", "Reminders", "Remind you of tasks and deadlines, by time or by place", Autonomy.AUTO),
     REMEMBER("remember", "Memory", "Learn lasting facts about you and your people", Autonomy.ASK),
     MUTE("mute", "Mute", "Silence promotions and noisy senders", Autonomy.ASK),
-    BRIEF("brief", "Brief me", "Tell you who asked or said what, when Alfred can't handle it", Autonomy.AUTO);
+    BRIEF("brief", "Brief me", "Tell you who asked or said what, when K.bot can't handle it", Autonomy.AUTO);
 
     companion object {
         fun of(id: String) = entries.firstOrNull { it.id == id }
@@ -50,11 +50,11 @@ enum class Category(val id: String, val label: String, val desc: String, val def
     }
 }
 
-/** How Alfred treats one WhatsApp (or other) group conversation. */
+/** How K.bot treats one WhatsApp (or other) group conversation. */
 enum class ChatMode(val label: String, val desc: String) {
-    MENTIONS("Only when I'm mentioned", "Alfred reads a message only if it names you. Everything else is skipped before the AI runs."),
-    ALL("Every message", "Alfred reads every message in this group."),
-    IGNORE("Ignore this group", "Alfred never reads anything from this group."),
+    MENTIONS("Only when I'm mentioned", "K.bot reads a message only if it names you. Everything else is skipped before the AI runs."),
+    ALL("Every message", "K.bot reads every message in this group."),
+    IGNORE("Ignore this group", "K.bot never reads anything from this group."),
 }
 
 data class Rule(val id: Long, val text: String, val enabled: Boolean = true)
@@ -79,7 +79,7 @@ data class Config(
     val categories: Map<Category, Autonomy> = Category.entries.associateWith { it.default },
     val ignoredSenders: List<String> = emptyList(),
     val ignoredWords: List<String> = emptyList(),
-    val introduced: Map<String, Long> = emptyMap(), // sender -> when Alfred last said it's an assistant
+    val introduced: Map<String, Long> = emptyMap(), // sender -> when K.bot last said it's an assistant
     val groupChats: Map<String, ChatMode> = emptyMap(), // group conversation title -> how to treat it
     val aliases: List<String> = emptyList(),            // other names people use for the owner, for mentions
     val status: String = "",                            // e.g. "In a meeting"; empty when none
@@ -96,7 +96,7 @@ data class Config(
 
     fun handling(cat: Category) = categories[cat] ?: cat.default
 
-    /** Why Alfred should skip this message entirely, or null if it should handle it. */
+    /** Why K.bot should skip this message entirely, or null if it should handle it. */
     fun ignoreReason(msg: Incoming): String? {
         ignoredSenders.firstOrNull { msg.sender.equals(it, true) || msg.sender.startsWith("$it in ", true) || msg.sender.endsWith(" in $it", true) }
             ?.let { return "You ignore $it" }
@@ -138,7 +138,7 @@ data class Config(
     }
 }
 
-/** Starting points for how much freedom Alfred gets. Everything stays adjustable afterwards. */
+/** Starting points for how much freedom K.bot gets. Everything stays adjustable afterwards. */
 enum class Preset(val title: String, val desc: String) {
     CAREFUL("Careful", "Suggests everything, does nothing until you approve."),
     BALANCED("Balanced", "Handles private things like your calendar and reminders. Asks before messaging anyone."),
@@ -178,7 +178,7 @@ enum class Status { DONE, PENDING, DISMISSED, UNDONE, FAILED, BLOCKED, ANSWERED 
 /** One real exchange: what someone wrote and how the owner answered. Used to sound like the owner. */
 data class Example(val sender: String, val theirs: String, val mine: String, val time: Long)
 
-/** Where a message is in the pipeline while Alfred works on it. */
+/** Where a message is in the pipeline while K.bot works on it. */
 enum class Stage(val label: String) {
     QUEUED("Waiting in line"),
     THINKING("Thinking with cloud AI"),
@@ -192,7 +192,7 @@ data class Entry(
     val status: Status,
     val action: String,      // the model's tool call, as JSON
     val undo: String? = null,
-    val why: String? = null, // which setting made Alfred ask, or blocked the action
+    val why: String? = null, // which setting made K.bot ask, or blocked the action
 )
 
 data class Activity(
@@ -201,7 +201,7 @@ data class Activity(
     val msg: Incoming,
     val entries: List<Entry>,
     val engine: String,
-    val stage: Stage? = null, // null once Alfred has finished with the message
+    val stage: Stage? = null, // null once K.bot has finished with the message
     val stageAt: Long = 0,
     val note: String? = null, // e.g. which of the user's rules the model followed
     val intent: String? = null, // what the model judged the message to be: question, plan, request…
@@ -214,7 +214,7 @@ fun cleanName(raw: String): String = raw
     .replace(Regex("""(\s+in\s+)[~\s\u202f\u00a0]+"""), "$1")
     .trim()
 
-/** Everything Alfred knows and has done. Lives only in the app's private storage. */
+/** Everything K.bot knows and has done. Lives only in the app's private storage. */
 object Store {
     private var file: File? = null
     val config = MutableStateFlow(Config())
@@ -246,7 +246,7 @@ object Store {
                 )
             }
             // Anything still in progress was interrupted by the app being closed.
-            activity.value = activity.value.map { if (it.stage != null) it.copy(stage = null, note = "Interrupted before Alfred finished") else it }
+            activity.value = activity.value.map { if (it.stage != null) it.copy(stage = null, note = "Interrupted before K.bot finished") else it }
             save()
         }
     }

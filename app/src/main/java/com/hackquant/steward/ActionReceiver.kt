@@ -1,4 +1,4 @@
-package com.hackquant.steward
+﻿package com.hackquant.steward
 
 import android.app.RemoteInput
 import android.content.BroadcastReceiver
@@ -25,14 +25,14 @@ class ActionReceiver : BroadcastReceiver() {
         when (intent.action) {
             APPROVE -> background { Tools.approve(ctx, id, null) }
             DISMISS -> Tools.dismiss(ctx, id, null)
-            REMIND -> Tools.notify(ctx, intent.getIntExtra("nid", 0), "Reminder from Alfred", intent.getStringExtra("text") ?: return)
+            REMIND -> Tools.notify(ctx, intent.getIntExtra("nid", 0), "Reminder from K.bot", intent.getStringExtra("text") ?: return)
             // A quick-answer button carries its answer; the Reply box carries typed text.
             ANSWER -> {
                 val typed = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(Owner.ANSWER_KEY)?.toString()
                 val answer = typed ?: intent.getStringExtra("answer") ?: return
                 background {
                     val result = Owner.answer(ctx, id, answer)
-                    Tools.notify(ctx, id.hashCode() + 11, "Alfred", result)
+                    Tools.notify(ctx, id.hashCode() + 11, "K.bot", result)
                 }
             }
             FOLLOWUP -> background { Owner.followUp(ctx, id) }

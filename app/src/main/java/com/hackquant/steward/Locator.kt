@@ -1,4 +1,4 @@
-package com.hackquant.steward
+﻿package com.hackquant.steward
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -83,7 +83,7 @@ class GeofenceReceiver : BroadcastReceiver() {
         val ids = event.triggeringGeofences?.map { it.requestId } ?: return
         val reminders = Store.config.value.geoReminders
         ids.forEach { id ->
-            reminders[id]?.let { Tools.notify(ctx, id.hashCode(), "Reminder from Alfred", it) }
+            reminders[id]?.let { Tools.notify(ctx, id.hashCode(), "Reminder from K.bot", it) }
             Locator.removeArrivalReminder(ctx, id)
         }
         Store.update { c -> c.copy(geoReminders = c.geoReminders - ids.toSet()) }

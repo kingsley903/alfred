@@ -1,4 +1,4 @@
-package com.hackquant.steward.ui
+﻿package com.hackquant.steward.ui
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -87,7 +87,7 @@ fun StatusSheet(close: () -> Unit) {
     val durations = listOf("30 min" to 30, "1 hour" to 60, "2 hours" to 120, "Until I change it" to null)
     ModalBottomSheet(onDismissRequest = close) {
         Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().imePadding().padding(bottom = 16.dp)) {
-            SheetTitle("Your status", "Alfred tells people this when they message, so they know when to expect you.")
+            SheetTitle("Your status", "K.bot tells people this when they message, so they know when to expect you.")
             ChoiceChips(Owner.STATUSES, if (custom.isBlank()) picked else null) { picked = it; custom = "" }
             OutlinedTextField(custom, { custom = it }, Modifier.fillMaxWidth().padding(top = 12.dp), singleLine = true,
                 placeholder = { Text("Or type one, e.g. Travelling") })
@@ -104,10 +104,10 @@ fun StatusSheet(close: () -> Unit) {
     }
 }
 
-/** Plain-language instructions to Alfred. */
+/** Plain-language instructions to K.bot. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AskAlfred(lastContact: String?) {
+fun AskKbot(lastContact: String?) {
     val ctx = LocalContext.current
     var text by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf<String?>(null) }
@@ -123,7 +123,7 @@ fun AskAlfred(lastContact: String?) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconBadge(Icons.Filled.Face, size = 32.dp)
                 Spacer(Modifier.width(10.dp))
-                Text("Ask Alfred", style = MaterialTheme.typography.titleMedium)
+                Text("Ask K.bot", style = MaterialTheme.typography.titleMedium)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(text, { text = it }, Modifier.weight(1f), singleLine = true,
@@ -147,7 +147,7 @@ fun AskAlfred(lastContact: String?) {
     }
 }
 
-/** Something a person is waiting on. Answer in a tap and Alfred writes, sends and books it. */
+/** Something a person is waiting on. Answer in a tap and K.bot writes, sends and books it. */
 @Composable
 fun WaitingCard(a: Activity, e: Entry) {
     val ctx = LocalContext.current
@@ -185,7 +185,7 @@ fun WaitingCard(a: Activity, e: Entry) {
                     Icon(Icons.Filled.Close, "Got it", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (busy) Hint("Alfred is writing to ${a.msg.sender}…")
+            if (busy) Hint("K.bot is writing to ${a.msg.sender}…")
             result?.let { Text(it, color = extra.success, style = MaterialTheme.typography.bodyMedium) }
         }
     }
@@ -197,7 +197,7 @@ fun WaitingCard(a: Activity, e: Entry) {
             text = {
                 Column {
                     OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text("A few words is enough, e.g. “yes, 8 works”") })
-                    Hint("Alfred turns this into a proper message and signs it.", Modifier.padding(top = 8.dp))
+                    Hint("K.bot turns this into a proper message and signs it.", Modifier.padding(top = 8.dp))
                 }
             },
             confirmButton = { Button(enabled = text.isNotBlank(), onClick = { typing = false; answer(text) }) { Text("Send") } },
@@ -227,17 +227,17 @@ fun FyiPanel(items: List<Pair<Activity, Entry>>) {
     }
 }
 
-/** After repeated approvals, offer to let Alfred handle a circle's replies. */
+/** After repeated approvals, offer to let K.bot handle a circle's replies. */
 @Composable
 fun SuggestionCard(g: Group, count: Int) {
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("You've approved $count of Alfred's replies to ${g.name}", style = MaterialTheme.typography.titleSmall,
+            Text("You've approved $count of K.bot's replies to ${g.name}", style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer)
-            Text("Let Alfred send replies to ${g.name} on its own? Anything about your plans, money or time still waits for you.",
+            Text("Let K.bot send replies to ${g.name} on its own? Anything about your plans, money or time still waits for you.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { Owner.acceptSuggestion(g) }) { Text("Let Alfred handle it") }
+                Button(onClick = { Owner.acceptSuggestion(g) }) { Text("Let K.bot handle it") }
                 TextButton(onClick = { Owner.declineSuggestion(g) }) { Text("Not now") }
             }
         }

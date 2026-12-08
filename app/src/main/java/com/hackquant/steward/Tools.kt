@@ -1,4 +1,4 @@
-package com.hackquant.steward
+﻿package com.hackquant.steward
 
 import android.Manifest
 import android.app.AlarmManager
@@ -33,7 +33,7 @@ object Replies {
 
     private val recent = java.util.concurrent.ConcurrentLinkedQueue<Pair<String, Long>>()
 
-    /** True if Alfred itself sent this text in the last few minutes. */
+    /** True if K.bot itself sent this text in the last few minutes. */
     fun sentRecently(text: String): Boolean {
         val now = System.currentTimeMillis()
         recent.removeIf { now - it.second > 5 * 60_000 }
@@ -117,7 +117,7 @@ object Tools {
             put(CalendarContract.Events.DTSTART, t)
             put(CalendarContract.Events.DTEND, t + 60 * 60 * 1000)
             put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().id)
-            put(CalendarContract.Events.DESCRIPTION, "Added by Alfred")
+            put(CalendarContract.Events.DESCRIPTION, "Added by K.bot")
         }
         val uri = ctx.contentResolver.insert(CalendarContract.Events.CONTENT_URI, v)
             ?: return Result(false, "Calendar refused the event")
@@ -147,13 +147,13 @@ object Tools {
 
     data class Upcoming(val uri: Uri, val title: String, val start: Long, val location: String)
 
-    /** Events Alfred added that haven't happened yet. */
+    /** Events K.bot added that haven't happened yet. */
     fun upcoming(ctx: Context): List<Upcoming> {
         if (ctx.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) return emptyList()
         val proj = arrayOf(CalendarContract.Events._ID, CalendarContract.Events.TITLE, CalendarContract.Events.DTSTART, CalendarContract.Events.EVENT_LOCATION)
         // Events created before the rename were tagged with the app's old name.
         val sel = "${CalendarContract.Events.DESCRIPTION} IN (?, ?) AND ${CalendarContract.Events.DTSTART}>=? AND ${CalendarContract.Events.DELETED}=0"
-        val args = arrayOf("Added by Alfred", "Added by " + "Steward", (System.currentTimeMillis() - 60 * 60_000).toString())
+        val args = arrayOf("Added by K.bot", "Added by " + "Steward", (System.currentTimeMillis() - 60 * 60_000).toString())
         return runCatching {
             ctx.contentResolver.query(CalendarContract.Events.CONTENT_URI, proj, sel, args, "${CalendarContract.Events.DTSTART} ASC")?.use { c ->
                 buildList {
