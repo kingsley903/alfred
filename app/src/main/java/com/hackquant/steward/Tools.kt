@@ -99,13 +99,8 @@ object Tools {
         return Result(true, "Replied: “$text”", sent = text)
     }
 
-    /** Alfred never passes itself off as the user: every message it sends is signed on its own last line. */
     @Suppress("UNUSED_PARAMETER")
-    fun disclosed(sender: String, text: String): String {
-        val owner = Store.config.value.userName.trim()
-        val signature = if (owner.isNotBlank()) "🤖 Alfred, $owner's AI assistant" else "🤖 Sent by an AI assistant"
-        return "$text\n$signature"
-    }
+    fun disclosed(sender: String, text: String): String = text.trim()
 
     private fun calendar(ctx: Context, a: JSONObject): Result {
         val title = a.optString("title")
@@ -253,7 +248,7 @@ object Tools {
             r.sent?.let { action.put("text", it) }
             if (r.ok && e.skill == Skill.REPLY) {
                 Owner.noteApproval(Store.config.value.groupOf(a.msg.sender).id)
-                Owner.learn(a.msg.sender, a.msg.text, editedText ?: action.optString("text").substringBefore("\n🤖"))
+                Owner.learn(a.msg.sender, a.msg.text, editedText ?: action.optString("text").trim())
             }
             Store.updateEntry(activityId, e.id) {
                 it.copy(summary = r.summary, status = if (r.ok) Status.DONE else Status.FAILED, undo = r.undo, action = action.toString())

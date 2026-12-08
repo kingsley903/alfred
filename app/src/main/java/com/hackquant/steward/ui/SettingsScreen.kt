@@ -152,11 +152,17 @@ private val STYLE_OPTIONS = listOf("Short", "Casual", "Friendly", "Formal", "Hin
 @Composable
 private fun ProfilePage(back: () -> Unit) {
     val c by Store.config.collectAsState()
-    SubPage("Profile", "Alfred writes as you, so it should sound like you.", back) {
+    SubPage("Profile", "Your replies sound like you. The assistant's name is only used when it has to say who it is.", back) {
         item {
             OutlinedTextField(c.userName, { v -> Store.update { it.copy(userName = v) } }, Modifier.fillMaxWidth(),
                 label = { Text("Your first name") }, singleLine = true)
         }
+        item { Label("Your assistant's name") }
+        item {
+            OutlinedTextField(c.botName, { v -> Store.update { it.copy(botName = v.trim()) } }, Modifier.fillMaxWidth(),
+                label = { Text("Assistant name") }, singleLine = true)
+        }
+        item { Hint("It chats like you (first person), without saying it's an assistant, unless you ask it to do something only you can do — money, orders, OTPs, passwords, bookings. It then introduces itself by this name.") }
         item { Label("Other names people use for you") }
         item { Hint("Used to spot when a group chat mentions you, e.g. a nickname or how your name is saved in others' phones.") }
         item {

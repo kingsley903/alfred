@@ -19,6 +19,7 @@ Alfred works for you, not the people messaging you. It signs every message it se
 ## Customisation
 
 - **AI & privacy**: pick OpenRouter, OpenAI, Google AI Studio, or a custom Base URL, set your API key and model, and test the connection.
+- **Profile**: set your name and your assistant's name (defaults to "K.bot"). The assistant chats like you in the first person, and only identifies itself when asked to do something only you can do (money, orders, OTPs, passwords, bookings).
 - **Skills**: each action is Automatic, Ask first, or Never.
 - **Circles**: Family, Friends, Work and your own, each with a tone, a reply language and how freely Alfred acts.
 - **Message types and group chats**: personal, groups, businesses, unknown numbers. Group chats default to "only when I'm mentioned", checked before the AI runs.

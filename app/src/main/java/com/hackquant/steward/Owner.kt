@@ -84,19 +84,18 @@ object Owner {
      * event details or location, and promises nothing beyond passing the message on.
      */
     fun acknowledgement(ctx: Context, c: Config, msg: Incoming): String {
-        val who = owner(c)
         status(c)?.let { s ->
             val until = if (c.statusUntil > 0) " until ${clock.format(c.statusUntil)}" else ""
-            return "$who is ${s.lowercase()}$until. I've passed this on, they'll get back to you 🙂"
+            return "I'm ${s.lowercase()}$until, I'll get back to you soon 🙂"
         }
         Agent.parseWhen(msg.text.lowercase())?.let { cal ->
             when (freeAt(ctx, cal.timeInMillis)) {
-                true -> return "$who's calendar looks free then. I'll confirm with them and get back to you 🙂"
-                false -> return "$who has something on at that time. I've passed this on, they'll get back to you 🙂"
+                true -> return "I'm free then — I'll confirm shortly 🙂"
+                false -> return "I have something on at that time — I'll get back to you soon 🙂"
                 null -> {}
             }
         }
-        return "Got it! I've passed this on to $who, they'll get back to you soon 🙂"
+        return "Got it — I'll get back to you soon 🙂"
     }
 
     // ---------------- Answering a briefing ----------------
@@ -151,14 +150,12 @@ object Owner {
         }
     }
 
-    /** Turns "yes 8" into "Suchal says 8 works for him 👍". Falls back to a plain relay. */
+    /** Turns "yes 8" into a first-person reply signed by the assistant. Falls back to a plain relay. */
     private fun compose(c: Config, msg: Incoming, ownerAnswer: String): String {
         val who = owner(c)
         val fallback = "$who says: $ownerAnswer"
         if (!Llm.ready()) return fallback
-        val system = "You are Alfred, $who's AI assistant. $who has answered a message from ${msg.sender}. " +
-            "Write the one short, friendly message Alfred sends back, passing on $who's answer in the third person (\"$who says…\"). " +
-            "Keep $who's meaning exactly, add nothing new, at most 20 words. Output only the message."
+        val system = "You are writing a text message as $who. Rewrite $who's answer as a natural first-person reply, keeping the meaning exactly, at most 25 words. Output only the message."
         val user = "${msg.sender} wrote: \"${msg.text.take(300)}\"\n$who's answer: \"$ownerAnswer\""
         val out = runCatching { Llm.generateOnce(system, user) }.getOrNull()
             ?.lineSequence()?.map { it.trim().removeSurrounding("\"") }?.firstOrNull { it.isNotBlank() }
@@ -378,8 +375,7 @@ object Owner {
         val who = owner(c)
         val fallback = "$who says: $content"
         if (!Llm.ready()) return fallback
-        val system = "You are Alfred, $who's AI assistant. $who asked you to pass a message to ${msg.sender}. " +
-            "Write it as one short friendly message in the third person (\"$who says…\"), keeping the meaning exactly, at most 25 words. Output only the message."
+        val system = "You are writing a text message as $who. Keep the content exactly, at most 25 words, in a natural first-person style. Output only the message."
         val out = runCatching { Llm.generateOnce(system, "Message from $who: \"$content\"") }.getOrNull()
             ?.lineSequence()?.map { it.trim().removeSurrounding("\"") }?.firstOrNull { it.isNotBlank() }
         return out?.takeIf { it.length in 3..220 && !it.contains("{") } ?: fallback

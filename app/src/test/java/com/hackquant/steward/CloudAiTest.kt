@@ -75,4 +75,19 @@ class CloudAiTest {
         assertEquals(1, parsed.actions.length())
         assertEquals("reply", parsed.actions.getJSONObject(0).getString("tool"))
     }
+
+    @Test
+    fun defaultAssistantNameIsKbot() {
+        assertEquals("K.bot", Config().botName)
+    }
+
+    @Test
+    fun systemPromptUsesAssistantNameAndFirstPersonVoice() {
+        val c = Config(userName = "Kingsley", botName = "K.bot")
+        val p = Agent.systemPrompt(c)
+        assertTrue(p.contains("K.bot"))
+        assertTrue(p.contains("first person"))
+        assertFalse(p.contains("third person"))
+        assertFalse(p.contains("Alfred"))
+    }
 }

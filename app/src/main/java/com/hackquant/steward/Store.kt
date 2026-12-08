@@ -63,6 +63,7 @@ data class WatchedApp(val pkg: String, val label: String, val enabled: Boolean)
 
 data class Config(
     val userName: String = "",
+    val botName: String = "K.bot",                      // the assistant's name, shown to callers
     val style: String = "Short, friendly, casual messages.",
     val facts: List<String> = emptyList(),
     val skills: Map<Skill, Autonomy> = Skill.entries.associateWith { it.default },
@@ -310,6 +311,7 @@ object Store {
 
     private fun configTo(c: Config) = JSONObject()
         .put("userName", c.userName)
+        .put("botName", c.botName)
         .put("style", c.style)
         .put("facts", JSONArray(c.facts))
         .put("skills", JSONObject().apply { c.skills.forEach { (k, v) -> put(k.id, v.name) } })
@@ -343,6 +345,7 @@ object Store {
         val d = Config()
         return Config(
             userName = o.optString("userName", d.userName),
+            botName = o.optString("botName", d.botName),
             style = o.optString("style", d.style),
             facts = o.optJSONArray("facts")?.strings() ?: d.facts,
             skills = Skill.entries.associateWith { s ->

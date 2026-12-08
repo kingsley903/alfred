@@ -335,7 +335,6 @@ private fun Suggestion(a: Activity, e: Entry) {
             text = {
                 Column {
                     OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), minLines = 3)
-                    Hint("Sent as: ${Tools.disclosed(a.msg.sender, text.trim())}", Modifier.padding(top = 8.dp))
                 }
             },
             confirmButton = { Button(onClick = { editing = false; thread { Tools.approve(ctx, a.id, e.id, text) } }) { Text("Send") } },
