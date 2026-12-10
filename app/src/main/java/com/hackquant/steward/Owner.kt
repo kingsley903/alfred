@@ -16,6 +16,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
+import com.hackquant.steward.Agent.systemPrompt
+
 /**
  * Everything that happens on the owner's side of K.bot: their status and calendar, answering a briefing,
  * follow-ups, how loudly to interrupt them, learning from how they reply, and "Ask K.bot" commands.
@@ -155,7 +157,7 @@ object Owner {
         val who = owner(c)
         val fallback = "$who says: $ownerAnswer"
         if (!Llm.ready()) return fallback
-        val system = ""
+        val system = systemPrompt(c)  // USE THE SYSTEM PROMPT INSTEAD OF EMPTY STRING
         val user = "${msg.sender} wrote: \"${msg.text.take(300)}\"\n$who's answer: \"$ownerAnswer\""
         val out = runCatching { Llm.generateOnce(system, user) }.getOrNull()
             ?.lineSequence()?.map { it.trim().removeSurrounding("\"") }?.firstOrNull { it.isNotBlank() }
@@ -375,7 +377,7 @@ object Owner {
         val who = owner(c)
         val fallback = "$who says: $content"
         if (!Llm.ready()) return fallback
-        val system = ""
+        val system = systemPrompt(c)  // USE THE SYSTEM PROMPT INSTEAD OF EMPTY STRING
         val out = runCatching { Llm.generateOnce(system, "Message from $who: \"$content\"") }.getOrNull()
             ?.lineSequence()?.map { it.trim().removeSurrounding("\"") }?.firstOrNull { it.isNotBlank() }
         return out?.takeIf { it.length in 3..220 && !it.contains("{") } ?: fallback
