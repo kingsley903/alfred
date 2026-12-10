@@ -139,7 +139,7 @@ private fun Hero(icon: ImageVector, title: String, body: String) {
 private fun Welcome() {
     Hero(Icons.Filled.Face, "Meet K.bot", "Your discreet butler for messages. Plans, reminders and quick replies, handled quietly while you get on with your day.")
     Spacer(Modifier.height(32.dp))
-    Promise(Icons.Filled.Lock, "Your own AI key", "Connect OpenRouter, OpenAI, Google AI Studio, or any compatible endpoint using your own API key.")
+    Promise(Icons.Filled.Lock, "Your own AI key", "Connect FreeAI, or any compatible endpoint using your own API key.")
     Promise(Icons.Filled.Settings, "You're in control", "Decide what it can do, and for whom.")
     Promise(Icons.Filled.CheckCircle, "Nothing without your say", "Start careful. Give it more freedom when you trust it.")
 }
@@ -176,7 +176,7 @@ private fun AboutYou() {
     Spacer(Modifier.height(20.dp))
     MultiChips(STYLES, picked) { s ->
         picked = if (s in picked) picked - s else picked + s
-        Store.update { it.copy(style = picked.joinToString(", ").ifBlank { "Short, friendly, casual messages." }) }
+                Store.update { it.copy(style = picked.joinToString(", ").ifBlank { "" }) }
     }
 }
 

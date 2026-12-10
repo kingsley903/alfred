@@ -68,6 +68,14 @@ object Llm {
             sampleModels = listOf("llama-3.3-70b-versatile", "llama-3.1-8b-instant"),
             keyHint = "gsk_...",
         ),
+        FREEAI(
+            id = "freeai",
+            label = "FreeAI",
+            baseUrl = "https://www.freeai.com/api/v1",
+            defaultModel = "freeai/gpt-oss",
+            sampleModels = listOf("freeai/gpt-oss"),
+            keyHint = "sk-or-...",
+        ),
         CUSTOM(
             id = "custom",
             label = "Custom",
@@ -85,6 +93,7 @@ object Llm {
                     u.contains("api.openai.com") -> OPENAI
                     u.contains("generativelanguage.googleapis.com") -> GEMINI
                     u.contains("api.groq.com") -> GROQ
+                    u.contains("www.freeai.com") -> FREEAI
                     else -> CUSTOM
                 }
             }

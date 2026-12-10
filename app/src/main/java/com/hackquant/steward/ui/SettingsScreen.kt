@@ -188,7 +188,7 @@ private fun ProfilePage(back: () -> Unit) {
             val picked = c.style.split(", ").filter { it in STYLE_OPTIONS }.toSet()
             MultiChips(STYLE_OPTIONS, picked) { s ->
                 val next = if (s in picked) picked - s else picked + s
-                Store.update { it.copy(style = next.joinToString(", ").ifBlank { "Short, friendly, casual messages." }) }
+                Store.update { it.copy(style = next.joinToString(", ").ifBlank { "" }) }
             }
         }
     }
@@ -360,7 +360,7 @@ fun CloudModelEditor(
             onValueChange = { baseUrl = it; preset = Llm.Provider.detect(it); feedback = null },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Endpoint Base URL") },
-            placeholder = { Text("https://openrouter.ai/api/v1") },
+            placeholder = { Text("https://www.freeai.com/api/v1") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         )
@@ -395,7 +395,7 @@ fun CloudModelEditor(
             }
         }
         Spacer(Modifier.height(8.dp))
-        Hint("Works with OpenRouter, OpenAI, Google AI Studio, Groq, or any OpenAI-compatible /chat/completions endpoint.")
+        Hint("Works with FreeAI, or any OpenAI-compatible /chat/completions endpoint.")
         Spacer(Modifier.height(12.dp))
         val canTest = !testing && baseUrl.isNotBlank() && modelName.isNotBlank() &&
             (apiKey.isNotBlank() || baseUrl.trim().startsWith("http://", ignoreCase = true))

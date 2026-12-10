@@ -155,7 +155,7 @@ object Owner {
         val who = owner(c)
         val fallback = "$who says: $ownerAnswer"
         if (!Llm.ready()) return fallback
-        val system = "You are writing a text message as $who. Rewrite $who's answer as a natural first-person reply, keeping the meaning exactly, at most 25 words. Output only the message."
+        val system = ""
         val user = "${msg.sender} wrote: \"${msg.text.take(300)}\"\n$who's answer: \"$ownerAnswer\""
         val out = runCatching { Llm.generateOnce(system, user) }.getOrNull()
             ?.lineSequence()?.map { it.trim().removeSurrounding("\"") }?.firstOrNull { it.isNotBlank() }
@@ -375,7 +375,7 @@ object Owner {
         val who = owner(c)
         val fallback = "$who says: $content"
         if (!Llm.ready()) return fallback
-        val system = "You are writing a text message as $who. Keep the content exactly, at most 25 words, in a natural first-person style. Output only the message."
+        val system = ""
         val out = runCatching { Llm.generateOnce(system, "Message from $who: \"$content\"") }.getOrNull()
             ?.lineSequence()?.map { it.trim().removeSurrounding("\"") }?.firstOrNull { it.isNotBlank() }
         return out?.takeIf { it.length in 3..220 && !it.contains("{") } ?: fallback

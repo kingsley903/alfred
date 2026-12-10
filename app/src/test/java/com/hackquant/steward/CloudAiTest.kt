@@ -38,6 +38,7 @@ class CloudAiTest {
         assertEquals(Llm.Provider.OPENAI, Llm.Provider.detect("https://api.openai.com/v1"))
         assertEquals(Llm.Provider.GEMINI, Llm.Provider.detect("https://generativelanguage.googleapis.com/v1beta/openai"))
         assertEquals(Llm.Provider.GROQ, Llm.Provider.detect("https://api.groq.com/openai/v1"))
+        assertEquals(Llm.Provider.FREEAI, Llm.Provider.detect("https://www.freeai.com/api/v1"))
         assertEquals(Llm.Provider.CUSTOM, Llm.Provider.detect("http://localhost:11434/v1"))
 
         assertFalse(Llm.Config("https://openrouter.ai/api/v1", "", "openai/gpt-oss-20b:free").isReady)
@@ -82,12 +83,9 @@ class CloudAiTest {
     }
 
     @Test
-    fun systemPromptUsesAssistantNameAndFirstPersonVoice() {
+    fun systemPromptIsEmptyWhenNoCustomInstructions() {
         val c = Config(userName = "Kingsley", botName = "K.bot")
         val p = Agent.systemPrompt(c)
-        assertTrue(p.contains("K.bot"))
-        assertTrue(p.contains("first person"))
-        assertFalse(p.contains("third person"))
-        assertFalse(p.contains("Alfred"))
+        assertTrue(p.isBlank())
     }
 }
