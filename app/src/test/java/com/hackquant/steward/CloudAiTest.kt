@@ -83,9 +83,11 @@ class CloudAiTest {
     }
 
     @Test
-    fun systemPromptIsEmptyWhenNoCustomInstructions() {
+    fun systemPromptProvidesMinimalHelpfulGuidance() {
         val c = Config(userName = "Kingsley", botName = "K.bot")
         val p = Agent.systemPrompt(c)
-        assertTrue(p.isBlank())
+        assertFalse(p.isBlank())
+        assertTrue(p.contains("helpful"))
+        assertTrue(p.contains("naturally"))
     }
 }

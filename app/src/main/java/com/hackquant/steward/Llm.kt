@@ -72,8 +72,8 @@ object Llm {
             id = "freeai",
             label = "FreeAI",
             baseUrl = "https://www.freeai.com/api/v1",
-            defaultModel = "freeai/gpt-oss",
-            sampleModels = listOf("freeai/gpt-oss"),
+            defaultModel = "freeai/llama-3.1-8b",
+            sampleModels = listOf("freeai/llama-3.1-8b"),
             keyHint = "sk-or-...",
         ),
         CUSTOM(

@@ -21,10 +21,10 @@ data class Extra(val attention: Color, val onAttention: Color, val attentionCont
 val LocalExtra = staticCompositionLocalOf { Extra(Color.Unspecified, Color.Unspecified, Color.Unspecified, Color.Unspecified, Color.Unspecified) }
 
 private val Light = lightColorScheme(
-    primary = Color(0xFF4338CA),
+    primary = Color(0xFF743089),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE6E4FF),
-    onPrimaryContainer = Color(0xFF1E1A6B),
+    primaryContainer = Color(0xFFE8E4FF),
+    onPrimaryContainer = Color(0xFF361B5F),
     secondary = Color(0xFF5B5A6E),
     secondaryContainer = Color(0xFFECEAF3),
     onSecondaryContainer = Color(0xFF26252F),
@@ -44,9 +44,9 @@ private val Light = lightColorScheme(
 )
 
 private val Dark = darkColorScheme(
-    primary = Color(0xFFA5A1FF),
+    primary = Color(0xFF743089),
     onPrimary = Color(0xFF1B1663),
-    primaryContainer = Color(0xFF2E2A7A),
+    primaryContainer = Color(0xFF3A2A3E),
     onPrimaryContainer = Color(0xFFE3E1FF),
     secondary = Color(0xFFC6C5D6),
     secondaryContainer = Color(0xFF2A2A33),
