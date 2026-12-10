@@ -61,6 +61,15 @@ data class Rule(val id: Long, val text: String, val enabled: Boolean = true)
 data class Place(val name: String, val lat: Double, val lng: Double, val radius: Float = 150f)
 data class WatchedApp(val pkg: String, val label: String, val enabled: Boolean)
 
+/** Tracks incomplete appointment context across consecutive messages from one sender. */
+data class AppointmentContext(
+    val sender: String,
+    var proposedDate: String? = null,  // resolved calendar date (e.g. "2026-12-18")
+    var proposedTime: String? = null,  // resolved time (e.g. "17:00")
+    var meetingRequested: Boolean = false,
+    var lastUpdated: Long = 0
+)
+
 data class Config(
     val userName: String = "",
     val botName: String = "K.bot",                      // the assistant's name, shown to callers
@@ -86,6 +95,7 @@ data class Config(
     val statusUntil: Long = 0,                          // 0 = until cleared
     val examples: List<Example> = emptyList(),          // how the owner actually replied, newest last
     val approvals: Map<String, Int> = emptyMap(),       // circle id -> replies the owner approved
+    val appointmentContexts: Map<String, AppointmentContext> = emptyMap(), // sender -> incomplete appointment context
 ) {
     fun chatMode(chat: String) = groupChats[chat] ?: ChatMode.MENTIONS
 
@@ -280,6 +290,16 @@ object Store {
 
     fun clearActivity() = synchronized(this) { activity.value = emptyList(); save() }
 
+    /** For testing: reset all state to a fresh Config with no activities. */
+    fun resetForTest() = synchronized(this) {
+        file = File(File.createTempFile("steward_test", ".json").absolutePath)
+        config.value = Config()
+        activity.value = emptyList()
+        history.clear()
+        nextId = System.currentTimeMillis()
+        save()
+    }
+
     fun forgetEverything() = synchronized(this) {
         config.value = Config()
         activity.value = emptyList()
@@ -309,7 +329,7 @@ object Store {
     private fun JSONArray.strings() = List(length()) { getString(it) }
     private fun JSONArray.objects() = List(length()) { getJSONObject(it) }
 
-    private fun configTo(c: Config) = JSONObject()
+    internal fun configTo(c: Config) = JSONObject()
         .put("userName", c.userName)
         .put("botName", c.botName)
         .put("style", c.style)
@@ -340,8 +360,11 @@ object Store {
             JSONObject().put("sender", it.sender).put("theirs", it.theirs).put("mine", it.mine).put("time", it.time)
         }))
         .put("approvals", JSONObject(c.approvals))
+        .put("appointmentContexts", JSONObject(c.appointmentContexts.map {
+            (k, v) -> k to JSONObject().put("proposedDate", v.proposedDate ?: "").put("proposedTime", v.proposedTime ?: "").put("meetingRequested", v.meetingRequested).put("lastUpdated", v.lastUpdated)
+        }.toMap()))
 
-    private fun configFrom(o: JSONObject): Config {
+    internal fun configFrom(o: JSONObject): Config {
         val d = Config()
         return Config(
             userName = o.optString("userName", d.userName),
@@ -381,6 +404,18 @@ object Store {
                 Example(it.getString("sender"), it.optString("theirs"), it.getString("mine"), it.optLong("time"))
             } ?: d.examples,
             approvals = o.optJSONObject("approvals")?.let { j -> j.keys().asSequence().associateWith { j.getInt(it) } } ?: d.approvals,
+            appointmentContexts = o.optJSONObject("appointmentContexts")?.let { j ->
+                j.keys().asSequence().associateWith { key ->
+                    val inner = j.getJSONObject(key)
+                    AppointmentContext(
+                        sender = key,
+                        proposedDate = inner.optString("proposedDate").takeIf { it.isNotBlank() },
+                        proposedTime = inner.optString("proposedTime").takeIf { it.isNotBlank() },
+                        meetingRequested = inner.optBoolean("meetingRequested", false),
+                        lastUpdated = inner.optLong("lastUpdated", 0)
+                    )
+                }
+            } ?: d.appointmentContexts,
         )
     }
 

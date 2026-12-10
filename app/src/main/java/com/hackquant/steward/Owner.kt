@@ -33,6 +33,9 @@ object Owner {
     private fun now() = System.currentTimeMillis()
     private fun owner(c: Config) = c.userName.ifBlank { "They" }
 
+    /** Last time a follow-up was sent per activity, for rate limiting. */
+    private val lastFollowUp = java.util.concurrent.ConcurrentHashMap<Long, Long>()
+
     // ---------------- Status ----------------
 
     val STATUSES = listOf("In a meeting", "Driving", "Busy", "At the gym", "Sleeping", "On leave")
@@ -85,16 +88,18 @@ object Owner {
      * The acknowledgement sent while the owner decides. It shares only status and free/busy, never
      * event details or location, and promises nothing beyond passing the message on.
      */
-    fun acknowledgement(ctx: Context, c: Config, msg: Incoming): String {
+    fun acknowledgement(ctx: Context?, c: Config, msg: Incoming): String {
         status(c)?.let { s ->
             val until = if (c.statusUntil > 0) " until ${clock.format(c.statusUntil)}" else ""
             return "I'm ${s.lowercase()}$until, I'll get back to you soon 🙂"
         }
-        Agent.parseWhen(msg.text.lowercase())?.let { cal ->
-            when (freeAt(ctx, cal.timeInMillis)) {
-                true -> return "I'm free then — I'll confirm shortly 🙂"
-                false -> return "I have something on at that time — I'll get back to you soon 🙂"
-                null -> {}
+        if (ctx != null) {
+            Agent.parseWhen(msg.text.lowercase())?.let { cal ->
+                when (freeAt(ctx, cal.timeInMillis)) {
+                    true -> return "I'm free then — I'll confirm shortly 🙂"
+                    false -> return "I have something on at that time — I'll get back to you soon 🙂"
+                    null -> {}
+                }
             }
         }
         return "Got it — I'll get back to you soon 🙂"
@@ -141,6 +146,10 @@ object Owner {
                     else -> e
                 }
             } + added)
+        }
+        // Clear appointment context once any pending entry is resolved.
+        if (a.entries.any { it.status == Status.PENDING }) {
+            Store.update { it.copy(appointmentContexts = it.appointmentContexts - msg.sender) }
         }
         learn(msg.sender, msg.text, ownerAnswer)
         cancelBrief(ctx, activityId)
@@ -268,7 +277,10 @@ object Owner {
                         .addRemoteInput(input).build())
                 }
                 nm.notify(briefId(a.id), b.build())
-                scheduleFollowUp(ctx, a.id)
+                // Only schedule follow-up for fully specified appointments awaiting owner confirmation.
+                if (a.entries.any { it.skill == Skill.CALENDAR && it.status == Status.PENDING }) {
+                    scheduleFollowUp(ctx, a.id)
+                }
             }
         }
     }
@@ -290,6 +302,8 @@ object Owner {
     const val FOLLOW_UP_MINUTES = 30
 
     private fun scheduleFollowUp(ctx: Context, activityId: Long) {
+        val lastTime = lastFollowUp[activityId] ?: 0L
+        if (System.currentTimeMillis() - lastTime < FOLLOW_UP_MINUTES * 60_000L) return
         val pi = PendingIntent.getBroadcast(ctx, activityId.hashCode() * 17,
             Intent(ctx, ActionReceiver::class.java).setAction(ActionReceiver.FOLLOWUP).putExtra("activity", activityId),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -301,10 +315,16 @@ object Owner {
     fun followUp(ctx: Context, activityId: Long) {
         Store.init(ctx)
         val a = Store.activity.value.firstOrNull { it.id == activityId } ?: return
+        // Only follow up on fully specified appointments awaiting owner confirmation.
+        if (a.entries.none { it.skill == Skill.CALENDAR && it.status == Status.PENDING }) return
+        // Rate limiting: don't follow up more than once per follow-up period.
+        val lastTime = lastFollowUp[activityId] ?: 0L
+        if (System.currentTimeMillis() - lastTime < FOLLOW_UP_MINUTES * 60_000L) return
         val e = a.entries.firstOrNull { it.skill == Skill.BRIEF && it.status == Status.DONE && it.undo != "followed" }
             ?: a.entries.firstOrNull { it.status == Status.PENDING && it.undo != "followed" } ?: return
         val c = Store.config.value
         val nudge = Tools.sendReply(ctx, a.msg, "Still checking with ${owner(c)}, thanks for waiting 🙂")
+        lastFollowUp[activityId] = System.currentTimeMillis()
         Store.updateActivity(activityId) { act ->
             act.copy(entries = act.entries.map { if (it.id == e.id) it.copy(undo = "followed") else it } +
                 listOfNotNull(if (nudge.ok) Entry(Store.newId(), Skill.REPLY, nudge.summary, Status.DONE,

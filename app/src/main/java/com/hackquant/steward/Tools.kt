@@ -262,6 +262,11 @@ object Tools {
             Owner.cancelBrief(ctx, activityId)
         }
         refreshApproval(ctx, activityId)
+        // Clear appointment context once a calendar entry is resolved.
+        val hadCalendar = a.entries.any { it.skill == Skill.CALENDAR && it.status != Status.PENDING }
+        if (hadCalendar) {
+            Store.update { it.copy(appointmentContexts = it.appointmentContexts - a.msg.sender) }
+        }
     }
 
     fun dismiss(ctx: Context, activityId: Long, entryId: Long?) {
@@ -270,6 +275,11 @@ object Tools {
             Store.updateEntry(activityId, e.id) { it.copy(status = Status.DISMISSED) }
         }
         refreshApproval(ctx, activityId)
+        // Clear appointment context once a calendar entry is dismissed.
+        val hadCalendar = a.entries.any { it.skill == Skill.CALENDAR && it.status == Status.DISMISSED }
+        if (hadCalendar) {
+            Store.update { it.copy(appointmentContexts = it.appointmentContexts - a.msg.sender) }
+        }
     }
 
     private fun refreshApproval(ctx: Context, activityId: Long) {
