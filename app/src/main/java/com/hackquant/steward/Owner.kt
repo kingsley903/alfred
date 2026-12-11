@@ -36,6 +36,22 @@ object Owner {
     /** Last time a follow-up was sent per activity, for rate limiting. */
     private val lastFollowUp = java.util.concurrent.ConcurrentHashMap<Long, Long>()
 
+    /** Cancels a scheduled follow-up alarm (approval, rejection, cancellation or resolution). */
+    fun cancelFollowUp(ctx: Context, activityId: Long) {
+        val pi = PendingIntent.getBroadcast(ctx, activityId.hashCode() * 17,
+            Intent(ctx, ActionReceiver::class.java).setAction(ActionReceiver.FOLLOWUP).putExtra("activity", activityId),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
+        if (pi != null) {
+            ctx.getSystemService(AlarmManager::class.java).cancel(pi)
+            pi.cancel()
+        }
+        lastFollowUp.remove(activityId)
+    }
+
+    /** Test hook: records a follow-up time without sending anything. */
+    internal fun recordFollowUpForTest(activityId: Long, atMs: Long) { lastFollowUp[activityId] = atMs }
+    internal fun lastFollowUpForTest(activityId: Long): Long? = lastFollowUp[activityId]
+
     // ---------------- Status ----------------
 
     val STATUSES = listOf("In a meeting", "Driving", "Busy", "At the gym", "Sleeping", "On leave")
@@ -153,6 +169,7 @@ object Owner {
         }
         learn(msg.sender, msg.text, ownerAnswer)
         cancelBrief(ctx, activityId)
+        cancelFollowUp(ctx, activityId)
         ctx.getSystemService(NotificationManager::class.java).cancel(activityId.hashCode())
         return when {
             !sent.ok -> "Couldn't reach ${msg.sender}: ${sent.summary}"
@@ -196,6 +213,7 @@ object Owner {
                     })
                 }
                 cancelBrief(ctx, a.id)
+                cancelFollowUp(ctx, a.id)
             }
         }
     }
@@ -276,9 +294,14 @@ object Owner {
                     b.addAction(Notification.Action.Builder(null, "Reply", answerIntent(ctx, a.id, null, 9, mutable = true))
                         .addRemoteInput(input).build())
                 }
+                // Identify a proposed appointment by its exact date and time in the brief.
+                val pendingCal = a.entries.firstOrNull { it.skill == Skill.CALENDAR && it.status == Status.PENDING }
+                val calWhen = pendingCal?.let { runCatching { JSONObject(it.action).optString("start") }.getOrDefault("") } ?: ""
+                if (pendingCal != null && calWhen.isNotBlank() && !text.startsWith("Proposed appointment on"))
+                    b.setContentText(text + "\nProposed appointment: $calWhen")
                 nm.notify(briefId(a.id), b.build())
                 // Only schedule follow-up for fully specified appointments awaiting owner confirmation.
-                if (a.entries.any { it.skill == Skill.CALENDAR && it.status == Status.PENDING }) {
+                if (pendingCal != null) {
                     scheduleFollowUp(ctx, a.id)
                 }
             }
@@ -303,12 +326,14 @@ object Owner {
 
     private fun scheduleFollowUp(ctx: Context, activityId: Long) {
         val lastTime = lastFollowUp[activityId] ?: 0L
-        if (System.currentTimeMillis() - lastTime < FOLLOW_UP_MINUTES * 60_000L) return
+        val nextAt = if (lastTime == 0L) now() + FOLLOW_UP_MINUTES * 60_000L
+            else lastTime + FOLLOW_UP_MINUTES * 60_000L
+        val delay = if (nextAt <= now()) FOLLOW_UP_MINUTES * 60_000L else nextAt - now()
         val pi = PendingIntent.getBroadcast(ctx, activityId.hashCode() * 17,
             Intent(ctx, ActionReceiver::class.java).setAction(ActionReceiver.FOLLOWUP).putExtra("activity", activityId),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         ctx.getSystemService(AlarmManager::class.java)
-            .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, now() + FOLLOW_UP_MINUTES * 60_000L, pi)
+            .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, now() + delay, pi)
     }
 
     /** Still unanswered: tell the sender it's being handled, and nudge the owner once. */
@@ -316,14 +341,22 @@ object Owner {
         Store.init(ctx)
         val a = Store.activity.value.firstOrNull { it.id == activityId } ?: return
         // Only follow up on fully specified appointments awaiting owner confirmation.
-        if (a.entries.none { it.skill == Skill.CALENDAR && it.status == Status.PENDING }) return
+        val pendingCal = a.entries.firstOrNull { it.skill == Skill.CALENDAR && it.status == Status.PENDING } ?: return
         // Rate limiting: don't follow up more than once per follow-up period.
         val lastTime = lastFollowUp[activityId] ?: 0L
         if (System.currentTimeMillis() - lastTime < FOLLOW_UP_MINUTES * 60_000L) return
-        val e = a.entries.firstOrNull { it.skill == Skill.BRIEF && it.status == Status.DONE && it.undo != "followed" }
-            ?: a.entries.firstOrNull { it.status == Status.PENDING && it.undo != "followed" } ?: return
+        val e = a.entries.firstOrNull { it.skill == Skill.BRIEF && it.status == Status.DONE }
+            ?: a.entries.firstOrNull { it.status == Status.PENDING } ?: return
         val c = Store.config.value
-        val nudge = Tools.sendReply(ctx, a.msg, "Still checking with ${owner(c)}, thanks for waiting 🙂")
+        val whenText = runCatching {
+            val start = JSONObject(pendingCal.action).optString("start")
+            val ms = Agent.stamp.parse(start)?.time
+            if (ms != null) Agent.stamp.format(java.util.Date(ms)) else start
+        }.getOrDefault("")
+        val nudgeText = if (whenText.isNotBlank())
+            "Still checking with ${owner(c)} about ${a.msg.sender}'s proposed appointment on $whenText — thanks for waiting 🙂"
+        else "Still checking with ${owner(c)}, thanks for waiting 🙂"
+        val nudge = Tools.sendReply(ctx, a.msg, nudgeText)
         lastFollowUp[activityId] = System.currentTimeMillis()
         Store.updateActivity(activityId) { act ->
             act.copy(entries = act.entries.map { if (it.id == e.id) it.copy(undo = "followed") else it } +
@@ -331,8 +364,11 @@ object Owner {
                     JSONObject().put("tool", "reply").put("text", nudge.sent).toString()) else null))
         }
         Store.activity.value.firstOrNull { it.id == activityId }?.let { fresh ->
-            postBrief(ctx, fresh, e.copy(summary = "Still waiting (${FOLLOW_UP_MINUTES} min) · " + e.summary.removePrefix("Told you: ")))
+            val identify = if (whenText.isNotBlank()) "Proposed appointment on $whenText still awaiting confirmation · " else ""
+            postBrief(ctx, fresh, e.copy(summary = identify + "Still waiting (${FOLLOW_UP_MINUTES} min) · " + e.summary.removePrefix("Told you: ")))
         }
+        // Re-arm the next follow-up a period from now (postBrief re-schedules, rate-limited inside).
+        scheduleFollowUp(ctx, activityId)
     }
 
     // ---------------- Ask K.bot ----------------

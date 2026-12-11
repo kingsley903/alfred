@@ -262,10 +262,14 @@ object Tools {
             Owner.cancelBrief(ctx, activityId)
         }
         refreshApproval(ctx, activityId)
-        // Clear appointment context once a calendar entry is resolved.
-        val hadCalendar = a.entries.any { it.skill == Skill.CALENDAR && it.status != Status.PENDING }
-        if (hadCalendar) {
+        // Clear appointment context once a calendar entry is resolved (approved entries have
+        // just been executed above, so read the freshest state before deciding).
+        val fresh = Store.activity.value.firstOrNull { it.id == activityId }
+        val resolvedCalendar = fresh?.entries?.any { it.skill == Skill.CALENDAR && it.status != Status.PENDING } == true ||
+            a.entries.any { it.skill == Skill.CALENDAR && entryId != null && it.id == entryId && it.status == Status.PENDING }
+        if (resolvedCalendar) {
             Store.update { it.copy(appointmentContexts = it.appointmentContexts - a.msg.sender) }
+            Owner.cancelFollowUp(ctx, activityId)
         }
     }
 
@@ -275,10 +279,14 @@ object Tools {
             Store.updateEntry(activityId, e.id) { it.copy(status = Status.DISMISSED) }
         }
         refreshApproval(ctx, activityId)
-        // Clear appointment context once a calendar entry is dismissed.
-        val hadCalendar = a.entries.any { it.skill == Skill.CALENDAR && it.status == Status.DISMISSED }
-        if (hadCalendar) {
+        // Clear appointment context once a calendar entry is dismissed (read fresh state:
+        // the snapshot taken before the update still shows PENDING).
+        val fresh = Store.activity.value.firstOrNull { it.id == activityId }
+        val dismissedCalendar = fresh?.entries?.any { it.skill == Skill.CALENDAR && it.status == Status.DISMISSED } == true ||
+            a.entries.any { it.skill == Skill.CALENDAR && (entryId == null || it.id == entryId) && it.status == Status.PENDING }
+        if (dismissedCalendar) {
             Store.update { it.copy(appointmentContexts = it.appointmentContexts - a.msg.sender) }
+            Owner.cancelFollowUp(ctx, activityId)
         }
     }
 

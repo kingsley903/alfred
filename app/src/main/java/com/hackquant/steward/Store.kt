@@ -263,7 +263,8 @@ object Store {
 
     @Synchronized
     fun update(f: (Config) -> Config) {
-        config.value = f(config.value)
+        val updated = f(config.value)
+        config.value = updated.copy(appointmentContexts = Agent.pruneAppointmentContexts(updated.appointmentContexts))
         save()
         Agent.warmSoon()
     }
